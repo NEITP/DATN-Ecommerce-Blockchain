@@ -154,7 +154,10 @@ const ManageBlockchainLogLC = () => {
                                             </td>
                                             <td className="small">
                                                 {item.timestamp
-                                                    ? moment.unix(Number(item.timestamp)).format('DD/MM/YYYY HH:mm:ss')
+                                                    ? (/^\d+$/.test(String(item.timestamp))
+                                                        ? moment.unix(Number(item.timestamp))
+                                                        : moment(item.timestamp)
+                                                    ).format('DD/MM/YYYY HH:mm:ss')
                                                     : '—'}
                                             </td>
                                         </tr>
