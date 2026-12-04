@@ -17,6 +17,7 @@ function compile() {
       'BlockchainLog.sol': { content: source },
     },
     settings: {
+      evmVersion: 'paris',
       optimizer: {
         enabled: true,
         runs: 200,

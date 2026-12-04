@@ -6,7 +6,7 @@ WORKDIR /app/backend
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 
 COPY backend/package*.json ./
-RUN npm ci --omit=dev
+RUN npm ci --no-audit --no-fund
 
 COPY backend/src ./src
 COPY backend/.sequelizerc ./.sequelizerc
