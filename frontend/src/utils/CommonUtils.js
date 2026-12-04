@@ -1,0 +1,182 @@
+import { PREFIX_CURRENCY, DEFAULT_AVATAR } from './constant';
+
+const BACKEND_URL = (import.meta.env.VITE_BACKEND_URL || '').replace(/\/+$/, '');
+
+export function getAuthToken() {
+    try {
+        const raw = localStorage.getItem('token');
+        if (!raw) return null;
+        const cleaned = raw.replace(/^"+|"+$/g, '').trim();
+        return cleaned || null;
+    } catch {
+        return null;
+    }
+}
+
+export function safeParseUser() {
+    try {
+        const raw = localStorage.getItem('userData');
+        if (!raw || raw === 'undefined' || raw === 'null') return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && parsed.id) {
+            return parsed;
+        }
+        return null;
+    } catch {
+        return null;
+    }
+}
+
+export function clearAuthStorage() {
+    try {
+        localStorage.removeItem('userData');
+        localStorage.removeItem('token');
+    } catch {
+        // ignore storage errors
+    }
+}
+
+export function resolveImageUrl(url, fallback = '') {
+    if (!url || typeof url !== 'string') return fallback;
+    const trimmed = url.trim();
+    if (!trimmed) return fallback;
+    if (
+        trimmed.startsWith('data:image/') ||
+        trimmed.startsWith('blob:') ||
+        trimmed.startsWith('http://') ||
+        trimmed.startsWith('https://') ||
+        trimmed.startsWith('/resources/')
+    ) {
+        return trimmed;
+    }
+    if (trimmed.startsWith('/uploads/')) {
+        return BACKEND_URL ? `${BACKEND_URL}${trimmed}` : trimmed;
+    }
+    if (trimmed.startsWith('uploads/')) {
+        return BACKEND_URL ? `${BACKEND_URL}/${trimmed}` : `/${trimmed}`;
+    }
+    return trimmed;
+}
+
+export function resolveAvatarUrl(url) {
+    return resolveImageUrl(url, DEFAULT_AVATAR);
+}
+
+export function calculateDiscountedPrice(subtotal, voucherObj) {
+    const safeSubtotal = Math.max(0, Number(subtotal) || 0);
+    if (!voucherObj) return safeSubtotal;
+    const typeInfo =
+        voucherObj.typeVoucherOfVoucherData ||
+        voucherObj.voucherData?.typeVoucherOfVoucherData;
+    if (!typeInfo) return safeSubtotal;
+
+    const value = Number(typeInfo.value) || 0;
+    const maxValue = Number(typeInfo.maxValue) || 0;
+
+    let discountAmount = 0;
+    if (typeInfo.typeVoucher === 'percent') {
+        const pct = (safeSubtotal * value) / 100;
+        discountAmount = maxValue > 0 ? Math.min(pct, maxValue) : pct;
+    } else {
+        discountAmount = maxValue > 0 ? Math.min(value || maxValue, maxValue) : value;
+    }
+    return Math.max(0, safeSubtotal - discountAmount);
+}
+
+function escapeCsvCell(value) {
+    if (value === null || value === undefined) return '';
+    let str = typeof value === 'object' ? JSON.stringify(value) : String(value);
+    // Guard against CSV formula injection
+    if (/^[=+\-@\t\r]/.test(str)) {
+        str = `'${str}`;
+    }
+    if (/[",\n\r]/.test(str)) {
+        return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
+}
+
+function flattenRow(row) {
+    if (!row || typeof row !== 'object') return { value: row };
+    const flat = {};
+    for (const [k, v] of Object.entries(row)) {
+        if (v !== null && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Date)) {
+            for (const [subK, subV] of Object.entries(v)) {
+                if (subV === null || typeof subV !== 'object') {
+                    flat[`${k}_${subK}`] = subV;
+                }
+            }
+        } else if (Array.isArray(v)) {
+            flat[k] = v.length;
+        } else {
+            flat[k] = v;
+        }
+    }
+    return flat;
+}
+
+class CommonUtils {
+    static getBase64(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = (error) => reject(error);
+        });
+    }
+
+    /**
+     * Clean, zero-CVE UTF-8 BOM CSV export replacing legacy `xlsx`.
+     * Opens directly in Microsoft Excel with full Vietnamese diacritics support.
+     */
+    static exportExcel(data, _nameSheet = 'Sheet1', nameFile = 'export') {
+        return new Promise((resolve) => {
+            const rows = Array.isArray(data) ? data : [];
+            if (rows.length === 0) {
+                resolve('empty');
+                return;
+            }
+            const flatRows = rows.map(flattenRow);
+            const headers = Array.from(
+                flatRows.reduce((set, row) => {
+                    Object.keys(row).forEach((k) => set.add(k));
+                    return set;
+                }, new Set())
+            );
+
+            const csvLines = [
+                headers.map(escapeCsvCell).join(','),
+                ...flatRows.map((row) => headers.map((h) => escapeCsvCell(row[h])).join(',')),
+            ];
+
+            const bom = '\uFEFF';
+            const blob = new Blob([bom + csvLines.join('\r\n')], {
+                type: 'text/csv;charset=utf-8;',
+            });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `${nameFile}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            resolve('ok');
+        });
+    }
+
+    static resolveImageUrl = resolveImageUrl;
+    static resolveAvatarUrl = resolveAvatarUrl;
+    static safeParseUser = safeParseUser;
+    static getAuthToken = getAuthToken;
+    static clearAuthStorage = clearAuthStorage;
+    static calculateDiscountedPrice = calculateDiscountedPrice;
+
+    static formatter = new Intl.NumberFormat('vi-VN', {
+        style: 'currency',
+        currency: 'VND',
+        minimumFractionDigits: PREFIX_CURRENCY.minimumFractionDigits,
+    });
+}
+
+export default CommonUtils;

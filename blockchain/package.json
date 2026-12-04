@@ -1,0 +1,16 @@
+{
+  "name": "datn-blockchain",
+  "version": "2.0.0",
+  "description": "Smart contract, compiler, deployer and tests for DATN E-Commerce tamper-evident audit logging",
+  "private": true,
+  "scripts": {
+    "compile": "node scripts/compile.js",
+    "deploy": "node scripts/deploy.js",
+    "test": "node --test test/BlockchainLog.test.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "ethers": "^6.13.4",
+    "solc": "^0.8.24"
+  }
+}

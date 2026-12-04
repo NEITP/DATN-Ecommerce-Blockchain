@@ -1,0 +1,142 @@
+.box-login {
+  background: linear-gradient(135deg, #f7edd5 0%, #f3f6ef 100%);
+  min-height: calc(100vh - 140px);
+  padding: 48px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.box-login .login-container {
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.box-login .login-card {
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+  background: #fff;
+}
+
+.box-login .brand-panel {
+  background: linear-gradient(135deg, #1f2937 0%, #111827 100%);
+  color: #fff;
+  padding: 40px 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 480px;
+}
+
+.box-login .brand-panel .logo {
+  color: #71cd14;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.box-login .brand-panel .heading h2 {
+  font-size: 46px;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: 2px;
+  margin-bottom: 12px;
+}
+
+.box-login .brand-panel .heading p {
+  font-size: 14px;
+  color: #d1d5db;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+.box-login .form-panel {
+  padding: 36px 40px;
+  background: #fff;
+}
+
+.box-login .form-panel label {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: #555;
+  margin-bottom: 6px;
+  display: block;
+}
+
+.box-login .form-panel .form-control {
+  border: 1px solid #dee2e6;
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-size: 14px;
+}
+
+.box-login .form-panel .form-control:focus {
+  border-color: #71cd14;
+  box-shadow: 0 0 0 0.2rem rgba(113, 205, 20, 0.2);
+}
+
+.box-login .btn-submit-auth {
+  background: #71cd14;
+  border: none;
+  color: #fff;
+  font-weight: 600;
+  padding: 10px 28px;
+  border-radius: 24px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.box-login .btn-submit-auth:hover {
+  background: #5eb00f;
+}
+
+.box-login .btn-submit-auth:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.box-login .switch-link {
+  background: none;
+  border: none;
+  color: #6c757d;
+  text-decoration: underline;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.box-login .switch-link:hover {
+  color: #71cd14;
+}
+
+.box-login .social-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: 6px;
+  border: 1px solid #dee2e6;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.box-login .social-btn:hover {
+  opacity: 0.9;
+}
+
+.box-login .social-btn.google {
+  background: #fff;
+  color: #333;
+}
+
+.box-login .social-btn.facebook {
+  background: #1877f2;
+  color: #fff;
+  border-color: #1877f2;
+}
