@@ -23,3 +23,12 @@ jobs:
         env:
           TEST_RPC_URL: http://127.0.0.1:8545
         run: npm test
+      - name: Frontend build
+        working-directory: frontend
+        run: npm ci && npm run build
+      - name: Validate Compose configuration
+        env:
+          MYSQL_ROOT_PASSWORD: ci-root-password
+          DB_PASSWORD: ci-db-password
+          JWT_SECRET: ci-secret-value-for-compose-validation-only
+        run: docker compose config -q
