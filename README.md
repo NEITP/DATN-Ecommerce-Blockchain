@@ -1,6 +1,6 @@
 # DATN — Hệ thống Thương mại Điện tử tích hợp Blockchain Audit Log
 
-[![Node.js](https://img.shields.io/badge/Node.js-20%20--%2026-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-backend%2024.12%2B-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![React](https://img.shields.io/badge/React-18%20%2B%20Vite%206-61DAFB?logo=react&logoColor=black)](https://vitejs.dev/)
 [![Solidity](https://img.shields.io/badge/Solidity-0.8.24-363636?logo=solidity&logoColor=white)](https://soliditylang.org/)
 [![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?logo=mysql&logoColor=white)](https://www.mysql.com/)
@@ -64,7 +64,9 @@ Sau khi khởi động thành công:
 
 ---
 
-## Chạy phát triển cục bộ (Node.js 20–26)
+## Chạy phát triển cục bộ
+
+Backend cần Node.js >= 24.12.0 do yêu cầu của các phụ thuộc Firebase; CI và image backend dùng Node 24. Frontend và blockchain được kiểm thử với Node 20 trong CI.
 
 ### 1. Biên dịch & kiểm thử Smart Contract (`blockchain/`)
 ```bash
