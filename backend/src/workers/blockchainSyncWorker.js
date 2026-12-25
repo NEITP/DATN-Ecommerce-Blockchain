@@ -84,6 +84,7 @@ async function syncPendingLogs({ maxBatches = 1 } = {}) {
           item.log.onChainLogId = Number(onChainId);
           item.log.syncStatus = 'SYNCED';
           item.log.senderAddress = item.log.senderAddress || ctx.signerAddress;
+          item.log.syncedAt = new Date();
           item.log.errorMessage = null;
           await item.log.save({ hooks: false });
           totalAlreadyOnChain++;
@@ -147,6 +148,9 @@ async function syncPendingLogs({ maxBatches = 1 } = {}) {
             : Number(await ctx.contract.hashToLogId(dataHash));
 
           log.txHash = receipt.hash;
+          log.gasUsed = receipt.gasUsed.toString();
+          log.gasPriceWei = receipt.gasPrice?.toString() ?? null;
+          log.syncedAt = new Date();
           log.blockHash = receipt.blockHash;
           log.blockNumber = Number(receipt.blockNumber);
           log.onChainLogId = onChainLogId;
@@ -163,7 +167,9 @@ async function syncPendingLogs({ maxBatches = 1 } = {}) {
           message.includes('empty dataHash') ||
           message.includes('invalid batch size');
 
+        if (!isPermanentRevert) ctx.connected = false;
         for (const { log } of toSubmit) {
+          if (log.syncStatus === 'SYNCED') continue;
           log.errorMessage = message.slice(0, 1000);
           if (isPermanentRevert) {
             log.syncStatus = 'FAILED';
@@ -186,6 +192,10 @@ async function syncPendingLogs({ maxBatches = 1 } = {}) {
       skipped: false,
       txHashes,
     };
+  } catch (error) {
+    // An RPC failure during the existence check must not discard the queue.
+    if (!error.name?.startsWith('Sequelize')) getBlockchainContext().connected = false;
+    throw error;
   } finally {
     isSyncing = false;
   }

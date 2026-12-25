@@ -75,7 +75,15 @@ function resolveContractAddress() {
  * Initializes ethers v6 provider, wallet/signer, and BlockchainLog contract.
  * Gracefully degrades if blockchain is disabled, offline, or not yet deployed.
  */
-async function initBlockchain() {
+let connecting;
+function initBlockchain() {
+  if (!connecting) connecting = connect().finally(() => { connecting = null; });
+  return connecting;
+}
+
+async function connect() {
+  state.provider?.destroy();
+  Object.assign(state, { contract: null, provider: null, signer: null, signerAddress: null, chainId: null });
   state.enabled = process.env.BLOCKCHAIN_ENABLED !== 'false';
   state.rpcUrl = process.env.BLOCKCHAIN_RPC_URL || 'http://127.0.0.1:8545';
   state.lastError = null;
@@ -103,6 +111,7 @@ async function initBlockchain() {
       staticNetwork: false,
     });
 
+    state.provider = provider;
     // Fail fast on unreachable RPC during boot
     const network = await Promise.race([
       provider.getNetwork(),
@@ -138,7 +147,6 @@ async function initBlockchain() {
       throw new Error(`No contract bytecode deployed at ${contractAddress}`);
     }
 
-    state.provider = provider;
     state.signer = signer;
     state.contract = contract;
     state.signerAddress = signer ? await signer.getAddress() : null;
@@ -148,6 +156,8 @@ async function initBlockchain() {
     state.lastError = null;
   } catch (error) {
     state.connected = false;
+    state.provider?.destroy();
+    state.provider = null;
     state.initialized = true;
     state.contract = null;
     state.lastError = error.message;
@@ -192,6 +202,8 @@ async function getBlockchainHealth() {
       signerAddress: state.signerAddress,
     };
   } catch (error) {
+    state.connected = false;
+    state.lastError = error.message;
     return {
       enabled: true,
       connected: false,

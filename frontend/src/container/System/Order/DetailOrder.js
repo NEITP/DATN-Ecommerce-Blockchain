@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { getDetailOrder, updateStatusOrderService } from '../../../services/userService';
+import { OrderTimeline } from '../BlockchainLog/AuditDashboard';
 import CommonUtils, { getOrderTotal, getOrderUnitPrice, resolveImageUrl } from '../../../utils/CommonUtils';
 
 const DetailOrder = () => {
@@ -46,6 +47,7 @@ const DetailOrder = () => {
                 <Link to="/admin/list-order" className="btn btn-outline-secondary">Quay lại danh sách</Link>
             </div>
 
+            <OrderTimeline orderId={dataOrder.id} refresh={dataOrder.statusId} />
             <div className="row g-3 mb-4">
                 <div className="col-md-6">
                     <div className="card h-100">

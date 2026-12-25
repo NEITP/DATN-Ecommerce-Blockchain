@@ -207,6 +207,8 @@ router.post('/create-new-detail-receipt', verifyTokenAdmin, receiptController.cr
 // ==================== BLOCKCHAIN LOG ====================
 router.get('/get-all-blockchainlog', verifyTokenAdmin, blockchainLogController.getAllBlockchainLog);
 router.get('/get-all-blockchainlogLC', verifyTokenAdmin, blockchainLogController.getAllBlockchainLogLC);
+router.get('/blockchain/overview', verifyTokenAdmin, blockchainLogController.overview);
+router.get('/blockchain/orders/:id/timeline', verifyTokenAdmin, blockchainLogController.timeline);
 router.post('/blockchain/sync', verifyTokenAdmin, blockchainLogController.triggerSync);
 router.get('/blockchain/verify/:id', verifyTokenAdmin, blockchainLogController.verifyLogById);
 

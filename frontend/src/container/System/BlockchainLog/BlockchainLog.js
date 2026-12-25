@@ -1,4 +1,5 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState } from 'react';
+import AuditDashboard from './AuditDashboard';
 import moment from 'moment';
 import { toast } from 'react-toastify';
 import ReactPaginate from 'react-paginate';
@@ -39,42 +40,30 @@ const ManageBlockchainLog = () => {
     const [verifyingId, setVerifyingId] = useState(null);
     const [verifyResult, setVerifyResult] = useState(null);
 
-    const fetchAllLogs = useCallback(async (searchKeyword = '', pageIndex = 0) => {
-        const res = await getAllBlockchainLog({
-            limit: PAGINATION.pagerow,
-            offset: pageIndex * PAGINATION.pagerow,
-            keyword: searchKeyword,
-        });
-
-        if (res && (res.errCode === 0 || Array.isArray(res.data))) {
-            const list = Array.isArray(res.data) ? res.data : [];
-            setLogs(list);
-            setCount(Math.ceil((res.count || list.length) / PAGINATION.pagerow));
-        }
-    }, []);
-
+    const [refresh, setRefresh] = useState(0);
     useEffect(() => {
-        fetchAllLogs('', 0);
-    }, [fetchAllLogs]);
+        let stopped = false;
+        let timer;
+        const load = async () => {
+            if (!document.hidden) {
+                const res = await getAllBlockchainLog({
+                    limit: PAGINATION.pagerow, offset: numberPage * PAGINATION.pagerow, keyword,
+                });
+                if (stopped) return;
+                if (Array.isArray(res.data)) {
+                    setLogs(res.data);
+                    setCount(Math.ceil((res.count || res.data.length) / PAGINATION.pagerow));
+                }
+            }
+            if (!stopped) timer = setTimeout(load, 5000);
+        };
+        load();
+        return () => { stopped = true; clearTimeout(timer); };
+    }, [keyword, numberPage, refresh]);
 
-    const handleChangePage = async (number) => {
-        setNumberPage(number.selected);
-        await fetchAllLogs(keyword, number.selected);
-    };
-
-    const handleSearch = (kw) => {
-        setKeyword(kw);
-        setNumberPage(0);
-        fetchAllLogs(kw, 0);
-    };
-
-    const handleOnchangeSearch = (kw) => {
-        if (kw === '') {
-            setKeyword('');
-            setNumberPage(0);
-            fetchAllLogs('', 0);
-        }
-    };
+    const handleChangePage = number => setNumberPage(number.selected);
+    const handleSearch = kw => { setKeyword(kw); setNumberPage(0); };
+    const handleOnchangeSearch = kw => { if (!kw) handleSearch(''); };
 
     const handleSyncNow = async () => {
         setSyncing(true);
@@ -85,7 +74,7 @@ const ManageBlockchainLog = () => {
                 if (skipped) toast.info('Chưa đồng bộ. ' + res.errMessage);
                 else if (failed) toast.warning('Đồng bộ lỗi ' + failed + ' bản ghi');
                 else toast.success('Đã đồng bộ ' + synced + ' bản ghi. Đã có trên chuỗi ' + alreadyOnChain);
-                await fetchAllLogs(keyword, numberPage);
+                setRefresh(n => n + 1);
             } else {
                 toast.error(res?.errMessage || 'Đồng bộ Blockchain thất bại');
             }
@@ -118,7 +107,8 @@ const ManageBlockchainLog = () => {
 
     return (
         <div className="container-fluid px-4">
-            <h1 className="mt-4">Quản lý Audit Log Blockchain (CSDL)</h1>
+            <h1 className="mt-4">Nhật ký blockchain</h1>
+            <AuditDashboard refresh={refresh} onVerify={handleVerifyLog} />
             <div className="card mb-4">
                 <div className="card-header d-flex justify-content-between align-items-center">
                     <span>

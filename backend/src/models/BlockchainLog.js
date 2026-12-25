@@ -43,6 +43,9 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.STRING(66),
         allowNull: true,
       },
+      gasUsed: DataTypes.BIGINT,
+      gasPriceWei: DataTypes.DECIMAL(30, 0),
+      syncedAt: DataTypes.DATE(3),
       blockHash: {
         type: DataTypes.STRING(66),
         allowNull: true,

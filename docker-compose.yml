@@ -47,11 +47,13 @@ services:
     environment:
       BLOCKCHAIN_RPC_URL: http://ganache:8545
       BLOCKCHAIN_PRIVATE_KEY: ${BLOCKCHAIN_PRIVATE_KEY:-}
+      BLOCKCHAIN_CONTRACT_ADDRESS: ${BLOCKCHAIN_CONTRACT_ADDRESS:-}
     volumes:
       - ./blockchain:/workspace/blockchain
+      - /workspace/blockchain/node_modules
     command: >
       sh -c "
-        npm install --no-audit --no-fund &&
+        npm ci --no-audit --no-fund &&
         npm run compile &&
         sleep 3 &&
         npm run deploy

@@ -35,7 +35,16 @@ async function verifyLogById(req, res, next) {
   }
 }
 
+const dashboard = require('../services/auditDashboard');
 module.exports = {
+  async overview(req, res, next) {
+    try { return sendServiceResponse(res, await dashboard.overview()); }
+    catch (error) { return next(error); }
+  },
+  async timeline(req, res, next) {
+    try { return sendServiceResponse(res, await dashboard.timeline(req.params.id)); }
+    catch (error) { return next(error); }
+  },
   getAllBlockchainLog,
   getAllBlockchainLogLC,
   triggerSync,

@@ -6,7 +6,7 @@
   "scripts": {
     "compile": "node scripts/compile.js",
     "deploy": "node scripts/deploy.js",
-    "test": "node --test test/BlockchainLog.test.js"
+    "test": "node --test test/BlockchainLog.test.js test/deployment.test.js"
   },
   "dependencies": {
     "dotenv": "^16.4.7",
