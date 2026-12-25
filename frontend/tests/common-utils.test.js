@@ -74,3 +74,9 @@ test('voucher estimates match backend discount rules', () => {
     assert.equal(calculateDiscountedPrice(subtotal, { typeVoucherOfVoucherData: typeInfo }), safeSubtotal - discount);
   }
 });
+
+
+import { getEstimatedUnitPrice, calculateCartSubtotal } from '../src/utils/CommonUtils.js';
+test('cart unit estimate rounds discounted price and uses server fallback', () => { assert.equal(getEstimatedUnitPrice({ discountPrice: 10.6, originalPrice: 20 }), 11); assert.equal(getEstimatedUnitPrice({ discountPrice: 0, originalPrice: 12.4 }), 12); assert.equal(getEstimatedUnitPrice({}), 0); });
+test('cart subtotal rounds each unit before multiplying quantities', () => { const items = [{ productDetail: { discountPrice: 10.6 }, quantity: 2 }, { productDetail: { discountPrice: 0, originalPrice: 5.4 }, quantity: 3 }]; assert.equal(calculateCartSubtotal(items), 37); });
+test('empty cart estimate is zero', () => { assert.equal(calculateCartSubtotal([]), 0); assert.equal(calculateCartSubtotal(null), 0); });
