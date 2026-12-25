@@ -82,6 +82,16 @@ npm run seed
 npm test                # Chạy 16 bài kiểm thử tự động (JWT, RBAC, Hash Chain, VNPay, Pricing, HTTP)
 npm run dev             # Khởi chạy ở http://localhost:8063
 ```
+**Kiểm thử tích hợp MySQL:** Test được bỏ qua mặc định. CI tạo MySQL tạm, chạy migration và seed hai lần, rồi kiểm tra đăng nhập và truy cập có xác thực.
+
+Để chạy cục bộ, dùng cơ sở dữ liệu thử nghiệm riêng và đặt `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME_TEST`, `JWT_SECRET`, `SEED_ADMIN_EMAIL` và `SEED_ADMIN_PASSWORD`. Trong Bash:
+
+```bash
+cd backend
+NODE_ENV=test npx sequelize-cli db:migrate --env test
+NODE_ENV=test npx sequelize-cli db:seed:all --env test
+NODE_ENV=test RUN_MYSQL_INTEGRATION=1 node --test tests/mysql.integration.test.js
+```
 
 ### 3. Chạy Frontend (`frontend/`)
 ```bash
