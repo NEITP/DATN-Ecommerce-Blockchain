@@ -43,6 +43,8 @@ DATN-Ecommerce-Blockchain/
 # 1. Tạo file biến môi trường từ mẫu
 cp .env.example .env
 # Sửa .env: đặt SEED_ADMIN_EMAIL và SEED_ADMIN_PASSWORD (ít nhất 12 ký tự) trước khi khởi chạy.
+# Đặt MYSQL_ROOT_PASSWORD và DB_PASSWORD riêng, mạnh; đặt JWT_SECRET ngẫu nhiên tối thiểu 32 ký tự.
+# Có thể tạo từng giá trị bằng `openssl rand -hex 32`; không đưa .env vào Git.
 
 # 2. Khởi chạy toàn bộ 5 dịch vụ (MySQL, Ganache, Contract Deployer, Backend, Frontend)
 docker compose up --build -d
@@ -51,6 +53,8 @@ docker compose up --build -d
 docker compose exec backend npm run migrate
 docker compose exec backend npm run seed
 ```
+
+**Lưu ý:** MySQL chỉ dùng các mật khẩu khởi tạo khi volume dữ liệu còn trống. Với volume đã tồn tại, đổi mật khẩu trong MySQL theo quy trình quản trị rồi cập nhật `.env` tương ứng; sao lưu dữ liệu trước khi thao tác. Không xóa volume nếu cần giữ dữ liệu. Cổng MySQL và Ganache chỉ được bind tới localhost trên máy host.
 
 Sau khi khởi động thành công:
 - **Storefront & Admin UI:** `http://localhost:5000` (Admin tại `http://localhost:5000/admin`)
