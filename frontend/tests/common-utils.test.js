@@ -80,3 +80,31 @@ import { getEstimatedUnitPrice, calculateCartSubtotal } from '../src/utils/Commo
 test('cart unit estimate rounds discounted price and uses server fallback', () => { assert.equal(getEstimatedUnitPrice({ discountPrice: 10.6, originalPrice: 20 }), 11); assert.equal(getEstimatedUnitPrice({ discountPrice: 0, originalPrice: 12.4 }), 12); assert.equal(getEstimatedUnitPrice({}), 0); });
 test('cart subtotal rounds each unit before multiplying quantities', () => { const items = [{ productDetail: { discountPrice: 10.6 }, quantity: 2 }, { productDetail: { discountPrice: 0, originalPrice: 5.4 }, quantity: 3 }]; assert.equal(calculateCartSubtotal(items), 37); });
 test('empty cart estimate is zero', () => { assert.equal(calculateCartSubtotal([]), 0); assert.equal(calculateCartSubtotal(null), 0); });
+
+
+import { calculateCheckoutEstimate } from '../src/utils/CommonUtils.js';
+
+test('checkout estimates match backend totals for valid cart prices', () => {
+  const cart = [
+    { productDetail: { discountPrice: 10.6, originalPrice: 20 }, quantity: 2 },
+    { productDetail: { discountPrice: 0, originalPrice: 5.4 }, quantity: 3 },
+    ];
+  const items = [{ unitPrice: 10.6, quantity: 2 }, { unitPrice: 5.4, quantity: 3 }];
+  const cases = [
+    [5.6, null],
+    [5.6, { typeVoucher: 'percent', value: 20, maxValue: 5 }],
+    [20, { typeVoucher: 'fixed', value: 50, minValue: 45 }],
+    [-5, { typeVoucher: 'fixed', value: 10 }],
+    ];
+  for (const [shippingFee, typeInfo] of cases) {
+    const backend = pricing.computeOrderTotals({ items, shippingFee, typeVoucher: typeInfo });
+    const voucherData = typeInfo ? { voucherData: { typeVoucherOfVoucherData: typeInfo } } : null;
+    const estimate = calculateCheckoutEstimate(cart, shippingFee, voucherData);
+    assert.deepEqual(estimate, {
+      subtotal: backend.subtotal,
+      discountAmount: backend.discountAmount,
+      shippingFee: backend.shippingFee,
+      totalPrice: backend.totalPrice,
+    });
+  }
+});
