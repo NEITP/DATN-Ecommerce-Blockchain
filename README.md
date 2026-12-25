@@ -106,6 +106,7 @@ NODE_ENV=test RUN_MYSQL_INTEGRATION=1 node --test tests/mysql.integration.test.j
 cd frontend
 cp .env.example .env    # Mặc định VITE_BACKEND_URL=http://localhost:8063
 npm install
+npm test       # Kiểm thử các tiện ích frontend
 npm run dev             # Khởi chạy Vite Dev Server ở http://localhost:5000
 npm run build           # Đóng gói production vào frontend/dist/
 ```
