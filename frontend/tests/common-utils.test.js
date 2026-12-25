@@ -54,3 +54,23 @@ test('percent voucher applies percentage', () => assert.equal(calculateDiscounte
 test('percent voucher respects cap', () => assert.equal(calculateDiscountedPrice(100, voucher('percent', 50, 20)), 80));
 test('fixed voucher cannot make total negative', () => assert.equal(calculateDiscountedPrice(20, voucher('fixed', 30)), 0));
 test('nested voucher data is supported', () => assert.equal(calculateDiscountedPrice(100, { voucherData: voucher('fixed', 30) }), 70));
+
+
+import pricing from '../../backend/src/utils/pricing.js';
+
+test('voucher estimates match backend discount rules', () => {
+  const cases = [
+    [100.5, { typeVoucher: 'percent', value: 10 }],
+    [200, { typeVoucher: 'PERCENT', value: 30 }],
+    [100, { typeVoucher: 'percent', value: 150 }],
+    [100, { typeVoucher: 'percent', value: -10, maxValue: -5 }],
+    [200, { typeVoucher: 'fixed', value: -5, maxValue: 20 }],
+    [100.2, { typeVoucher: 'fixed', value: 10.7 }],
+    [100, { typeVoucher: 'percent', value: 20, minValue: 120 }],
+    ];
+  for (const [subtotal, typeInfo] of cases) {
+    const safeSubtotal = Math.max(0, Math.round(Number(subtotal) || 0));
+    const { discount } = pricing.calculateVoucherDiscount(subtotal, typeInfo);
+    assert.equal(calculateDiscountedPrice(subtotal, { typeVoucherOfVoucherData: typeInfo }), safeSubtotal - discount);
+  }
+});
