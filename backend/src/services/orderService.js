@@ -6,6 +6,7 @@ const db = require('../models');
 const { formatOrderCompat, normalizeImage } = require('../utils/serializer');
 const { parsePagination } = require('../utils/pagination');
 const { validateVoucherWindow, computeOrderTotals } = require('../utils/pricing');
+const { quantitiesByVariant, assertCartMatches } = require('../utils/checkout');
 const { buildVnpayPaymentUrl, validateVnpayCallback } = require('../utils/vnpay');
 const { createPayPalOrder, capturePayPalOrder, isPayPalConfigured } = require('../utils/paypal');
 const { AppError } = require('../utils/errors');
@@ -171,6 +172,7 @@ async function createAuthoritativeOrder({
   voucherId = null,
   note = '',
   rawItems = null,
+  expectedItems,
   paymentMethod = PAYMENT_METHODS.COD,
   paymentStatus = PAYMENT_STATUS.UNPAID,
   isPaymentOnline = false,
@@ -207,44 +209,22 @@ async function createAuthoritativeOrder({
       throw new AppError('Shipping method not found', { statusCode: 404, errCode: 3 });
     }
 
-    // 3. Resolve order items (use payload items or fall back to user's active ShopCart)
-    let normalizedItems = [];
-    if (Array.isArray(rawItems) && rawItems.length > 0) {
-      normalizedItems = rawItems.map((item) => ({
-        productDetailSizeId: Number(item.productId || item.productdetailsizeId),
-        quantity: Number.parseInt(item.quantity, 10),
-      }));
-    } else {
-      const cartRows = await db.ShopCart.findAll({
-        where: { userId, statusId: '0' },
-        transaction,
-        raw: true,
-      });
-      normalizedItems = cartRows.map((c) => ({
-        productDetailSizeId: Number(c.productdetailsizeId),
-        quantity: Number.parseInt(c.quantity, 10),
-      }));
+    // 3. Lock the active cart. The storefront sends the items the buyer reviewed.
+    const cartRows = await db.ShopCart.findAll({
+      where: { userId, statusId: '0' },
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+      raw: true,
+    });
+    // Older clients may supply a standalone arrDataShopCart (or PayPal result).
+    const useLegacyItems = expectedItems === undefined && Array.isArray(rawItems) && rawItems.length > 0;
+    const mergedMap = quantitiesByVariant(useLegacyItems ? rawItems : cartRows);
+    if (expectedItems !== undefined) {
+      assertCartMatches(expectedItems, mergedMap);
     }
-
-    if (normalizedItems.length === 0) {
+    if (!mergedMap.size) {
       throw new AppError('Order must contain at least one item', { statusCode: 400, errCode: 4 });
     }
-
-    // Consolidate duplicate productDetailSizeIds & validate positive quantities
-    const mergedMap = new Map();
-    for (const item of normalizedItems) {
-      if (!Number.isInteger(item.productDetailSizeId) || item.productDetailSizeId <= 0) {
-        throw new AppError('Invalid product variant ID in order items', { statusCode: 400, errCode: 5 });
-      }
-      if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
-        throw new AppError('Item quantity must be a positive integer', { statusCode: 400, errCode: 5 });
-      }
-      mergedMap.set(
-        item.productDetailSizeId,
-        (mergedMap.get(item.productDetailSizeId) || 0) + item.quantity
-      );
-    }
-
     const sortedSizeIds = Array.from(mergedMap.keys()).sort((a, b) => a - b);
 
     // 4. Lock ProductDetailSize rows, verify stock, fetch authoritative DB prices
@@ -386,9 +366,9 @@ async function createAuthoritativeOrder({
       await voucherUsedRecord.save({ transaction });
     }
 
-    // 8. Clear active ShopCart items for this user
+    // Only remove rows read by this transaction.
     await db.ShopCart.destroy({
-      where: { userId, statusId: '0' },
+      where: { userId, statusId: '0', id: cartRows.map(row => row.id) },
       transaction,
     });
 
@@ -404,6 +384,7 @@ async function createNewOrder(data, actorUser) {
     voucherId: data.voucherId || null,
     note: data.note || '',
     rawItems: data.arrDataShopCart,
+    expectedItems: data.items,
     paymentMethod: PAYMENT_METHODS.COD,
     paymentStatus: PAYMENT_STATUS.UNPAID,
     isPaymentOnline: false,
@@ -770,6 +751,7 @@ async function paymentOrder(data, actorUser) {
     voucherId: data.voucherId || null,
     note: data.note || '',
     rawItems: data.arrDataShopCart || data.result,
+    expectedItems: data.items,
     paymentMethod: PAYMENT_METHODS.PAYPAL,
     paymentStatus: PAYMENT_STATUS.PENDING,
     isPaymentOnline: true,
@@ -923,6 +905,7 @@ async function paymentOrderVnpay(req) {
     voucherId: data.voucherId || null,
     note: data.note || '',
     rawItems: data.arrDataShopCart,
+    expectedItems: data.items,
     paymentMethod: PAYMENT_METHODS.VNPAY,
     paymentStatus: PAYMENT_STATUS.PENDING,
     isPaymentOnline: true,

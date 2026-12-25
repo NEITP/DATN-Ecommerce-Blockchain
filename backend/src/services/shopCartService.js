@@ -2,13 +2,14 @@
 
 const db = require('../models');
 const { normalizeImage } = require('../utils/serializer');
+const { positiveInteger } = require('../utils/checkout');
 
 async function addShopCart(data, actorUser) {
   const userId = actorUser ? actorUser.id : data.userId;
   const productdetailsizeId = data.productdetailsizeId;
-  const qty = Number.parseInt(data.quantity, 10);
+  const qty = positiveInteger(data.quantity);
 
-  if (!userId || !productdetailsizeId || !Number.isInteger(qty) || qty <= 0) {
+  if (!userId || !productdetailsizeId || !qty) {
     return {
       httpStatus: 400,
       errCode: 1,

@@ -111,6 +111,25 @@ Tài liệu này liệt kê đầy đủ các endpoint REST API (định nghĩa 
 | `PUT` | `/api/update-status-order` | `User` | Khách hàng chỉ được hủy (`S7`) đơn của mình đang ở `S3`; Admin/Shipper chuyển trạng thái `S3→S4→S5→S6/S7`; hủy đơn tự hoàn tồn kho từ DB |
 | `PUT/GET` | `/api/confirm-order`, `/api/get-all-order-by-shipper`, `/api/update-image-order` | `Shipper` | Nhận giao đơn, xem đơn của shipper và cập nhật ảnh xác nhận giao hàng |
 
+### Xác nhận giỏ hàng trước khi tạo đơn
+
+Storefront gửi cùng cấu trúc dữ liệu cho `/api/create-new-order`, `/api/payment-order` và `/api/payment-order-vnpay`. VNPay có thể kèm thông tin ngân hàng và ngôn ngữ.
+
+```json
+{
+  "addressUserId": 7,
+  "typeShipId": 1,
+  "voucherId": null,
+  "note": "",
+  "items": [{ "productDetailSizeId": 42, "quantity": 2 }]
+}
+```
+
+- `items` chứa toàn bộ biến thể và số lượng người mua vừa xem. Máy chủ khóa giỏ hàng đang hoạt động của người dùng, cộng số lượng theo từng biến thể và đối chiếu hai danh sách trước khi trừ kho. Giá, phí vận chuyển và giảm giá lấy từ database.
+- Danh sách rỗng, ID hoặc số lượng không phải số nguyên dương trả về HTTP 400. Khi giỏ đã thay đổi hoặc đã được thanh toán, API trả HTTP 409 với `errCode` bằng `13`. Giao diện tải lại giỏ để người mua xác nhận lại.
+- Khi thiếu trường `items`, API vẫn hỗ trợ `arrDataShopCart` và `result` của PayPal từ phiên bản cũ, hoặc đọc giỏ hiện tại.
+- Lịch sử đơn ưu tiên `realPrice` trên từng dòng và `totalPrice`, `shippingFee`, `discountAmount` đã lưu lúc đặt hàng. Thay đổi bảng giá sau đó không làm đổi số tiền trên đơn.
+
 ---
 
 ## 7. Thống kê & Blockchain Audit Log
