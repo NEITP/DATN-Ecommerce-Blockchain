@@ -333,3 +333,21 @@ test('Blockchain config loads compiled ABI artifact and falls back to deployment
     if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile);
   }
 });
+
+
+test('production JWT secret policy', (t) => {
+  const previousEnv = process.env.NODE_ENV;
+  const previousSecret = process.env.JWT_SECRET;
+  t.after(() => { process.env.NODE_ENV = previousEnv; process.env.JWT_SECRET = previousSecret; });
+  process.env.NODE_ENV = 'production';
+  delete process.env.JWT_SECRET;
+  assert.throws(() => signAccessToken(1), /JWT_SECRET/);
+  for (const value of ['', 'short', 'datn-dev-only-jwt-secret-change-in-production-32chars', 'replace_with_at_least_64_random_hex_characters', 'changeme-super-secret-jwt-key-32chars']) { process.env.JWT_SECRET = value; assert.throws(() => signAccessToken(1), /JWT_SECRET/); }
+  process.env.JWT_SECRET = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+  assert.doesNotThrow(() => verifyAccessToken(signAccessToken(1)));
+  process.env.NODE_ENV = 'test';
+  delete process.env.JWT_SECRET;
+  assert.doesNotThrow(() => verifyAccessToken(signAccessToken(1)));
+  process.env.JWT_SECRET = 'short';
+  assert.doesNotThrow(() => verifyAccessToken(signAccessToken(1)));
+});
