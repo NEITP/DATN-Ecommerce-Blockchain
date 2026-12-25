@@ -13,6 +13,8 @@ if (fs.existsSync(localEnvPath)) {
 if (fs.existsSync(rootEnvPath)) {
   dotenv.config({ path: rootEnvPath });
 }
+// Validate the configured JWT secret before starting services.
+require('./utils/jwt').getJwtSecret();
 
 const http = require('http');
 const { Server } = require('socket.io');
