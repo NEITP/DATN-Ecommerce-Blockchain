@@ -4,12 +4,12 @@ services:
     container_name: datn-mysql
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_dev_password}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
       MYSQL_DATABASE: ${DB_NAME:-ecom}
       MYSQL_USER: ${DB_USER:-ecom_user}
-      MYSQL_PASSWORD: ${DB_PASSWORD:-ecom_dev_password}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
     ports:
-      - "${DB_PORT:-3306}:3306"
+      - "127.0.0.1:${DB_PORT:-3306}:3306"
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
@@ -34,7 +34,7 @@ services:
       - "--database.dbPath"
       - "/data"
     ports:
-      - "7545:8545"
+      - "127.0.0.1:8545:8545"
     volumes:
       - ganache_data:/data
 
@@ -76,8 +76,8 @@ services:
       DB_PORT: 3306
       DB_NAME: ${DB_NAME:-ecom}
       DB_USER: ${DB_USER:-ecom_user}
-      DB_PASSWORD: ${DB_PASSWORD:-ecom_dev_password}
-      JWT_SECRET: ${JWT_SECRET:-change_me_before_production_deployment_64chars_min}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env to a strong random secret}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-3d}
       URL_REACT: ${URL_REACT:-http://localhost:5000}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5000,http://localhost:5173}
