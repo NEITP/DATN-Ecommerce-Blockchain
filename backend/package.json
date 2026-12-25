@@ -14,7 +14,9 @@
     "migrate:undo": "npx sequelize-cli db:migrate:undo",
     "seed": "npx sequelize-cli db:seed:all",
     "seed:demo": "node src/scripts/seedDemoData.js",
-    "eval:recommender": "node src/scripts/evaluateRecommender.js"
+    "eval:recommender": "node src/scripts/evaluateRecommender.js",
+    "demo:tamper": "node src/scripts/tamperDemo.js",
+    "docs:openapi": "node -e \"const fs=require('fs'), r=require('./src/routes/api'), {buildOpenApiSpec}=require('./src/docs/openapi'); fs.writeFileSync('../docs/openapi.json', JSON.stringify(buildOpenApiSpec(r), null, 2)+'\\n');\""
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

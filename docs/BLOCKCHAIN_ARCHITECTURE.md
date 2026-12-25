@@ -56,10 +56,10 @@ Cài đặt tại [`backend/src/utils/hash.js`](../backend/src/utils/hash.js) v�
 1. **Chuẩn hóa dữ liệu (Canonical JSON — `stableStringify`)**:
    - Đệ quy sắp xếp toàn bộ key theo thứ tự bảng chữ cái (`Object.keys(obj).sort()`) và chuẩn hóa kiểu `Date`/`BigInt` → đảm bảo cùng một bản ghi luôn sinh ra **cùng một chuỗi JSON duy nhất** bất kể thứ tự thuộc tính trong bộ nhớ.
    - Loại bỏ các trường bí mật trước khi lưu snapshot (`password`, `usertoken`, `verifyEmailToken`, `resetPasswordToken`, ...).
-2. **Công thức tính Hash (`bytes32`)**:
+2. **Công thức tính Hash (`bytes32`) & Chống Deadlock Đồng thời**:
    $$\text{dataHash} = \text{0x} \parallel \text{SHA-256}\Big(\text{canonicalJSON}(\{\text{tableName}, \text{recordId}, \text{action}, \text{dataSnapshot}, \text{previousHash}\})\Big)$$
    - Bản ghi đầu tiên sử dụng `GENESIS_HASH = 0x0000000000000000000000000000000000000000000000000000000000000000`.
-   - Mọi bản ghi sau móc nối với `hash` của bản ghi ngay trước (`ORDER BY id DESC` kèm `FOR UPDATE` trong Transaction) để tránh rẽ nhánh (fork) khi có nhiều ghi đồng thời.
+   - **Tối ưu Post-Commit Serialized Micro-Batch**: Khi giao dịch nghiệp vụ (ví dụ đặt hàng trừ kho) thực thi, các Audit Hook gom snapshot vào bộ đệm của transaction; nếu transaction rollback thì không phát sinh bản ghi rác nào. Ngay khi transaction commit xong (giải phóng toàn bộ khóa bảng tồn kho), `transaction.afterCommit` đẩy toàn bộ lô bản ghi qua hàng đợi tuần tự (`auditChainQueue`) và ghi chuỗi băm trong một micro-transaction ngắn riêng trên `blockchainlogs`. Thiết kế này loại bỏ hoàn toàn lỗi InnoDB supremum gap-lock deadlock (`ER_LOCK_DEADLOCK`) khi nhiều khách đặt hàng đồng thời mà vẫn đảm bảo 100% chuỗi `previousHash` liền mạch.
 3. **Danh sách 10 bảng nghiệp vụ được kiểm toán (`AUDITED_MODELS`)**:
    - `OrderProduct`, `OrderDetail`, `Receipt`, `ReceiptDetail`, `User`, `Product`, `ProductDetail`, `ProductDetailSize`, `Voucher`, `TypeVoucher`.
 
@@ -91,14 +91,19 @@ File mã nguồn: [`blockchain/contracts/BlockchainLog.sol`](../blockchain/contr
 
 Trang Quản trị (`Admin → Quản lý Blockchain Log`) hỗ trợ nút **"Kiểm tra toàn vẹn"** gọi `GET /api/blockchain/verify/:id`. Backend thực hiện kiểm chứng 3 lớp độc lập:
 
-1. **Lớp 1 — Toàn vẹn nội dung Snapshot**: Tính lại `recomputedHash` từ `(tableName, recordId, action, dataSnapshot, previousHash)` trong MySQL và so sánh với `hash` đang lưu trong bảng `blockchainlogs`.
-2. **Lớp 2 — Toàn vẹn chuỗi băm cục bộ**: Kiểm tra `previousHash` của bản ghi hiện tại có khớp chính xác với `hash` của bản ghi liền trước (`id < currentId`) hay không.
-3. **Lớp 3 — Đối chiếu bất biến On-Chain**: Gọi `contract.verifyHash(onChainLogId, recomputedHash)` và `contract.hashExists(recomputedHash)` trên Smart Contract.
+1. **Lớp 1 — Toàn vẹn nội dung Snapshot (`dbHashMatch`)**: Tính lại `recomputedHash` từ `(tableName, recordId, action, dataSnapshot, previousHash)` trong MySQL và so sánh với `hash` đang lưu trong bảng `blockchainlogs`.
+2. **Lớp 2 — Toàn vẹn chuỗi băm cục bộ (`chainLinkValid`)**: Kiểm tra `previousHash` của bản ghi hiện tại có khớp chính xác với `hash` của bản ghi liền trước (`id < currentId`) hay không.
+3. **Lớp 3 — Đối chiếu bất biến On-Chain (`onChainVerified`)**: Gọi `contract.verifyHash(onChainLogId, recomputedHash)` và `contract.hashExists(recomputedHash)` trên Smart Contract.
+
+Hệ thống trả về 3 trạng thái kết luận rõ ràng (`verdict`):
+- **`VERIFIED` (`verified: true`)**: Cả 3 lớp đều khớp (bao gồm xác thực trên Smart Contract).
+- **`UNCONFIRMED` (`verified: false`)**: Dữ liệu cục bộ khớp nhưng bản ghi chưa lên chuỗi hoặc RPC đang mất kết nối (tuyệt đối không báo nhầm đã xác minh).
+- **`MISMATCH` (`verified: false`)**: Phát hiện sai lệch dữ liệu ở lớp nội dung, liên kết chuỗi băm hoặc không khớp với hash bất biến on-chain.
 
 > **Kịch bản demo bảo vệ đồ án**:
-> 1. Tạo một đơn hàng mới → bản ghi được ghi vào `blockchainlogs` và đồng bộ lên Ganache (`syncStatus = SYNCED`).
-> 2. Bấm **"Kiểm tra toàn vẹn"** → hệ thống báo **Hợp lệ (3/3 lớp khớp)**.
-> 3. Thử sửa trực tiếp giá tiền trong cột `dataSnapshot` hoặc `hash` ở MySQL Workbench/CLI → bấm **"Kiểm tra toàn vẹn"** lại → hệ thống lập tức phát hiện **Dữ liệu đã bị chỉnh sửa trái phép (Tampered)** vì hash tính lại không còn khớp với chữ ký bất biến trên Blockchain!
+> - Chạy nhanh bằng CLI (tự động tạo đơn tạm, đồng bộ Ganache, sửa `totalPrice` thành `0`, phát hiện `MISMATCH`, rồi khôi phục lại nguyên trạng): `cd backend && npm run demo:tamper`
+> - Hoặc chạy kiểm thử xuyên suốt trên Chrome thật với MySQL + Ganache: `cd frontend && RUN_CHAIN_INTEGRATION=1 npm run test:blockchain-e2e`
+> - Xem chi tiết quy trình 12 phút trong [`docs/THESIS_DEFENSE_RUNBOOK.md`](./THESIS_DEFENSE_RUNBOOK.md).
 
 ---
 

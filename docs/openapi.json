@@ -1,0 +1,4457 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "DATN E-Commerce & Blockchain Audit API",
+    "version": "2.0.0",
+    "description": "Server-authoritative E-Commerce REST API with transactional inventory/voucher pricing, hybrid product recommendations, customer order tracking, and 3-layer Ethereum/EVM Blockchain audit verification."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8063",
+      "description": "Local Express Backend"
+    },
+    {
+      "url": "http://localhost:5000",
+      "description": "Docker Nginx Reverse Proxy"
+    }
+  ],
+  "tags": [
+    {
+      "name": "System & Upload"
+    },
+    {
+      "name": "Users & Auth"
+    },
+    {
+      "name": "Allcode Metadata"
+    },
+    {
+      "name": "Products & Catalog"
+    },
+    {
+      "name": "Banners"
+    },
+    {
+      "name": "Blogs"
+    },
+    {
+      "name": "Shipping Methods"
+    },
+    {
+      "name": "Vouchers"
+    },
+    {
+      "name": "Reviews & Comments"
+    },
+    {
+      "name": "Shopping Cart"
+    },
+    {
+      "name": "Orders & Payments"
+    },
+    {
+      "name": "User Addresses"
+    },
+    {
+      "name": "Realtime Chat"
+    },
+    {
+      "name": "Admin Statistics"
+    },
+    {
+      "name": "Suppliers"
+    },
+    {
+      "name": "Inventory Receipts"
+    },
+    {
+      "name": "Blockchain Audit"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "ApiResponse": {
+        "type": "object",
+        "properties": {
+          "errCode": {
+            "type": "integer",
+            "example": 0
+          },
+          "errMessage": {
+            "type": "string",
+            "example": "OK"
+          },
+          "data": {},
+          "count": {
+            "type": "integer"
+          }
+        }
+      },
+      "HealthResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "ok"
+          },
+          "database": {
+            "type": "object",
+            "properties": {
+              "connected": {
+                "type": "boolean"
+              }
+            }
+          },
+          "blockchain": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "connected": {
+                "type": "boolean"
+              },
+              "chainId": {
+                "type": "string",
+                "nullable": true
+              },
+              "blockNumber": {
+                "type": "integer",
+                "nullable": true
+              },
+              "contractAddress": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "format": "password"
+          }
+        }
+      },
+      "CreateOrderRequest": {
+        "type": "object",
+        "required": [
+          "addressUserId",
+          "typeShipId"
+        ],
+        "properties": {
+          "addressUserId": {
+            "type": "integer"
+          },
+          "typeShipId": {
+            "type": "integer"
+          },
+          "voucherId": {
+            "type": "integer",
+            "nullable": true
+          },
+          "note": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "productDetailSizeId": {
+                  "type": "integer"
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          }
+        }
+      },
+      "BlockchainOverview": {
+        "type": "object",
+        "properties": {
+          "errCode": {
+            "type": "integer",
+            "example": 0
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "connected": {
+                "type": "boolean"
+              },
+              "chainId": {
+                "type": "string",
+                "nullable": true
+              },
+              "blockNumber": {
+                "type": "integer",
+                "nullable": true
+              },
+              "contractAddress": {
+                "type": "string",
+                "nullable": true
+              },
+              "pending": {
+                "type": "integer"
+              },
+              "failed": {
+                "type": "integer"
+              },
+              "synced": {
+                "type": "integer"
+              },
+              "lastMinute": {
+                "type": "integer"
+              },
+              "avgSeconds": {
+                "type": "number",
+                "nullable": true
+              },
+              "measuredTransactions": {
+                "type": "integer"
+              },
+              "gasUsed": {
+                "type": "string",
+                "nullable": true
+              },
+              "feeWei": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          }
+        }
+      },
+      "VerificationResult": {
+        "type": "object",
+        "properties": {
+          "errCode": {
+            "type": "integer",
+            "example": 0
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "verdict": {
+                "type": "string",
+                "enum": [
+                  "VERIFIED",
+                  "UNCONFIRMED",
+                  "MISMATCH"
+                ]
+              },
+              "verified": {
+                "type": "boolean"
+              },
+              "syncStatus": {
+                "type": "string",
+                "enum": [
+                  "PENDING",
+                  "SYNCED",
+                  "FAILED"
+                ]
+              },
+              "dbHashMatch": {
+                "type": "boolean"
+              },
+              "chainLinkValid": {
+                "type": "boolean"
+              },
+              "onChainVerified": {
+                "type": "boolean",
+                "nullable": true
+              },
+              "storedHash": {
+                "type": "string"
+              },
+              "recomputedHash": {
+                "type": "string"
+              },
+              "txHash": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": [
+          "System & Upload"
+        ],
+        "summary": "Health check for API, MySQL, and Blockchain RPC",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Service healthy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/upload": {
+      "post": {
+        "tags": [
+          "System & Upload"
+        ],
+        "summary": "POST /api/upload",
+        "description": "Access level: **Authenticated User**.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer JWT token"
+          },
+          "403": {
+            "description": "Insufficient role or resource ownership"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/create-new-user": {
+      "post": {
+        "tags": [
+          "Users & Auth"
+        ],
+        "summary": "POST /api/create-new-user",
+        "description": "Access level: **Public / Optional Bearer JWT**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/login": {
+      "post": {
+        "tags": [
+          "Users & Auth"
+        ],
+        "summary": "Authenticate user with email & password",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/social-login": {
+      "post": {
+        "tags": [
+          "Users & Auth"
+        ],
+        "summary": "POST /api/auth/social-login",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/register-phone": {
+      "post": {
+        "tags": [
+          "Users & Auth"
+        ],
+        "summary": "POST /api/auth/register-phone",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/update-user": {
+      "put": {
+        "tags": [
+          "Users & Auth"
+        ],
+        "summary": "PUT /api/update-user",
+        "description": "Access level: **Authenticated User**.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer JWT token"
+          },
+          "403": {
+            "description": "Insufficient role or resource ownership"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/delete-user": {
+      "delete": {
+        "tags": [
+          "Users & Auth"
+        ],
+        "summary": "DELETE /api/delete-user",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/changepassword": {
+      "post": {
+        "tags": [
+          "Users & Auth"
+        ],
+        "summary": "POST /api/changepassword",
+        "description": "Access level: **Authenticated User**.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer JWT token"
+          },
+          "403": {
+            "description": "Insufficient role or resource ownership"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-all-user": {
+      "get": {
+        "tags": [
+          "Users & Auth"
+        ],
+        "summary": "GET /api/get-all-user",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-detail-user-by-id": {
+      "get": {
+        "tags": [
+          "Users & Auth"
+        ],
+        "summary": "GET /api/get-detail-user-by-id",
+        "description": "Access level: **Authenticated User**.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer JWT token"
+          },
+          "403": {
+            "description": "Insufficient role or resource ownership"
+          }
+        }
+      }
+    },
+    "/api/get-detail-user-by-email": {
+      "get": {
+        "tags": [
+          "Users & Auth"
+        ],
+        "summary": "GET /api/get-detail-user-by-email",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/send-verify-email": {
+      "post": {
+        "tags": [
+          "Users & Auth"
+        ],
+        "summary": "POST /api/send-verify-email",
+        "description": "Access level: **Authenticated User**.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer JWT token"
+          },
+          "403": {
+            "description": "Insufficient role or resource ownership"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/verify-email": {
+      "post": {
+        "tags": [
+          "Users & Auth"
+        ],
+        "summary": "POST /api/verify-email",
+        "description": "Access level: **Authenticated User**.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer JWT token"
+          },
+          "403": {
+            "description": "Insufficient role or resource ownership"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/send-forgotpassword-email": {
+      "post": {
+        "tags": [
+          "Users & Auth"
+        ],
+        "summary": "POST /api/send-forgotpassword-email",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/forgotpassword-email": {
+      "post": {
+        "tags": [
+          "Users & Auth"
+        ],
+        "summary": "POST /api/forgotpassword-email",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/check-phonenumber-email": {
+      "get": {
+        "tags": [
+          "Users & Auth"
+        ],
+        "summary": "GET /api/check-phonenumber-email",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/create-new-all-code": {
+      "post": {
+        "tags": [
+          "Allcode Metadata"
+        ],
+        "summary": "POST /api/create-new-all-code",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/update-all-code": {
+      "put": {
+        "tags": [
+          "Allcode Metadata"
+        ],
+        "summary": "PUT /api/update-all-code",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/delete-all-code": {
+      "delete": {
+        "tags": [
+          "Allcode Metadata"
+        ],
+        "summary": "DELETE /api/delete-all-code",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-all-code": {
+      "get": {
+        "tags": [
+          "Allcode Metadata"
+        ],
+        "summary": "GET /api/get-all-code",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-list-allcode": {
+      "get": {
+        "tags": [
+          "Allcode Metadata"
+        ],
+        "summary": "GET /api/get-list-allcode",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-detail-all-code-by-id": {
+      "get": {
+        "tags": [
+          "Allcode Metadata"
+        ],
+        "summary": "GET /api/get-detail-all-code-by-id",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-all-category-blog": {
+      "get": {
+        "tags": [
+          "Allcode Metadata"
+        ],
+        "summary": "GET /api/get-all-category-blog",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/create-new-product": {
+      "post": {
+        "tags": [
+          "Products & Catalog"
+        ],
+        "summary": "POST /api/create-new-product",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/update-product": {
+      "put": {
+        "tags": [
+          "Products & Catalog"
+        ],
+        "summary": "PUT /api/update-product",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-all-product-admin": {
+      "get": {
+        "tags": [
+          "Products & Catalog"
+        ],
+        "summary": "GET /api/get-all-product-admin",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-all-product-user": {
+      "get": {
+        "tags": [
+          "Products & Catalog"
+        ],
+        "summary": "List active storefront products with filters",
+        "description": "Access level: **Public**.",
+        "parameters": [
+          {
+            "name": "categoryId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "brandId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 20
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 0
+            }
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/unactive-product": {
+      "post": {
+        "tags": [
+          "Products & Catalog"
+        ],
+        "summary": "POST /api/unactive-product",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/active-product": {
+      "post": {
+        "tags": [
+          "Products & Catalog"
+        ],
+        "summary": "POST /api/active-product",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-detail-product-by-id": {
+      "get": {
+        "tags": [
+          "Products & Catalog"
+        ],
+        "summary": "GET /api/get-detail-product-by-id",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-all-product-detail-by-id": {
+      "get": {
+        "tags": [
+          "Products & Catalog"
+        ],
+        "summary": "GET /api/get-all-product-detail-by-id",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-all-product-detail-image-by-id": {
+      "get": {
+        "tags": [
+          "Products & Catalog"
+        ],
+        "summary": "GET /api/get-all-product-detail-image-by-id",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/create-new-product-detail": {
+      "post": {
+        "tags": [
+          "Products & Catalog"
+        ],
+        "summary": "POST /api/create-new-product-detail",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/update-product-detail": {
+      "put": {
+        "tags": [
+          "Products & Catalog"
+        ],
+        "summary": "PUT /api/update-product-detail",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-product-detail-by-id": {
+      "get": {
+        "tags": [
+          "Products & Catalog"
+        ],
+        "summary": "GET /api/get-product-detail-by-id",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/create-product-detail-image": {
+      "post": {
+        "tags": [
+          "Products & Catalog"
+        ],
+        "summary": "POST /api/create-product-detail-image",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-product-detail-image-by-id": {
+      "get": {
+        "tags": [
+          "Products & Catalog"
+        ],
+        "summary": "GET /api/get-product-detail-image-by-id",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/update-product-detail-image": {
+      "put": {
+        "tags": [
+          "Products & Catalog"
+        ],
+        "summary": "PUT /api/update-product-detail-image",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/delete-product-detail-image": {
+      "delete": {
+        "tags": [
+          "Products & Catalog"
+        ],
+        "summary": "DELETE /api/delete-product-detail-image",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/delete-product-detail": {
+      "delete": {
+        "tags": [
+          "Products & Catalog"
+        ],
+        "summary": "DELETE /api/delete-product-detail",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-all-product-detail-size-by-id": {
+      "get": {
+        "tags": [
+          "Products & Catalog"
+        ],
+        "summary": "GET /api/get-all-product-detail-size-by-id",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/create-product-detail-size": {
+      "post": {
+        "tags": [
+          "Products & Catalog"
+        ],
+        "summary": "POST /api/create-product-detail-size",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-detail-product-detail-size-by-id": {
+      "get": {
+        "tags": [
+          "Products & Catalog"
+        ],
+        "summary": "GET /api/get-detail-product-detail-size-by-id",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/update-product-detail-size": {
+      "put": {
+        "tags": [
+          "Products & Catalog"
+        ],
+        "summary": "PUT /api/update-product-detail-size",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/delete-product-detail-size": {
+      "delete": {
+        "tags": [
+          "Products & Catalog"
+        ],
+        "summary": "DELETE /api/delete-product-detail-size",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-product-feature": {
+      "get": {
+        "tags": [
+          "Products & Catalog"
+        ],
+        "summary": "GET /api/get-product-feature",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-product-new": {
+      "get": {
+        "tags": [
+          "Products & Catalog"
+        ],
+        "summary": "GET /api/get-product-new",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-product-shopcart": {
+      "get": {
+        "tags": [
+          "Products & Catalog"
+        ],
+        "summary": "GET /api/get-product-shopcart",
+        "description": "Access level: **Authenticated User**.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer JWT token"
+          },
+          "403": {
+            "description": "Insufficient role or resource ownership"
+          }
+        }
+      }
+    },
+    "/api/get-product-recommend": {
+      "get": {
+        "tags": [
+          "Products & Catalog"
+        ],
+        "summary": "Get personalized or context-aware hybrid product recommendations",
+        "description": "Access level: **Public / Optional Bearer JWT**.",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "productId",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Context product ID on detail page"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 8,
+              "maximum": 50
+            }
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/create-new-banner": {
+      "post": {
+        "tags": [
+          "Banners"
+        ],
+        "summary": "POST /api/create-new-banner",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-detail-banner": {
+      "get": {
+        "tags": [
+          "Banners"
+        ],
+        "summary": "GET /api/get-detail-banner",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-all-banner": {
+      "get": {
+        "tags": [
+          "Banners"
+        ],
+        "summary": "GET /api/get-all-banner",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/update-banner": {
+      "put": {
+        "tags": [
+          "Banners"
+        ],
+        "summary": "PUT /api/update-banner",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/delete-banner": {
+      "delete": {
+        "tags": [
+          "Banners"
+        ],
+        "summary": "DELETE /api/delete-banner",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/create-new-blog": {
+      "post": {
+        "tags": [
+          "Blogs"
+        ],
+        "summary": "POST /api/create-new-blog",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-detail-blog": {
+      "get": {
+        "tags": [
+          "Blogs"
+        ],
+        "summary": "GET /api/get-detail-blog",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-all-blog": {
+      "get": {
+        "tags": [
+          "Blogs"
+        ],
+        "summary": "GET /api/get-all-blog",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/update-blog": {
+      "put": {
+        "tags": [
+          "Blogs"
+        ],
+        "summary": "PUT /api/update-blog",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/delete-blog": {
+      "delete": {
+        "tags": [
+          "Blogs"
+        ],
+        "summary": "DELETE /api/delete-blog",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-feature-blog": {
+      "get": {
+        "tags": [
+          "Blogs"
+        ],
+        "summary": "GET /api/get-feature-blog",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-new-blog": {
+      "get": {
+        "tags": [
+          "Blogs"
+        ],
+        "summary": "GET /api/get-new-blog",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/create-new-typeship": {
+      "post": {
+        "tags": [
+          "Shipping Methods"
+        ],
+        "summary": "POST /api/create-new-typeship",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-detail-typeship": {
+      "get": {
+        "tags": [
+          "Shipping Methods"
+        ],
+        "summary": "GET /api/get-detail-typeship",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-all-typeship": {
+      "get": {
+        "tags": [
+          "Shipping Methods"
+        ],
+        "summary": "GET /api/get-all-typeship",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/update-typeship": {
+      "put": {
+        "tags": [
+          "Shipping Methods"
+        ],
+        "summary": "PUT /api/update-typeship",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/delete-typeship": {
+      "delete": {
+        "tags": [
+          "Shipping Methods"
+        ],
+        "summary": "DELETE /api/delete-typeship",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/create-new-typevoucher": {
+      "post": {
+        "tags": [
+          "Vouchers"
+        ],
+        "summary": "POST /api/create-new-typevoucher",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-detail-typevoucher": {
+      "get": {
+        "tags": [
+          "Vouchers"
+        ],
+        "summary": "GET /api/get-detail-typevoucher",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-all-typevoucher": {
+      "get": {
+        "tags": [
+          "Vouchers"
+        ],
+        "summary": "GET /api/get-all-typevoucher",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/update-typevoucher": {
+      "put": {
+        "tags": [
+          "Vouchers"
+        ],
+        "summary": "PUT /api/update-typevoucher",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/delete-typevoucher": {
+      "delete": {
+        "tags": [
+          "Vouchers"
+        ],
+        "summary": "DELETE /api/delete-typevoucher",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-select-typevoucher": {
+      "get": {
+        "tags": [
+          "Vouchers"
+        ],
+        "summary": "GET /api/get-select-typevoucher",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/create-new-voucher": {
+      "post": {
+        "tags": [
+          "Vouchers"
+        ],
+        "summary": "POST /api/create-new-voucher",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-detail-voucher": {
+      "get": {
+        "tags": [
+          "Vouchers"
+        ],
+        "summary": "GET /api/get-detail-voucher",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-all-voucher": {
+      "get": {
+        "tags": [
+          "Vouchers"
+        ],
+        "summary": "GET /api/get-all-voucher",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/update-voucher": {
+      "put": {
+        "tags": [
+          "Vouchers"
+        ],
+        "summary": "PUT /api/update-voucher",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/delete-voucher": {
+      "delete": {
+        "tags": [
+          "Vouchers"
+        ],
+        "summary": "DELETE /api/delete-voucher",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/save-user-voucher": {
+      "post": {
+        "tags": [
+          "Vouchers"
+        ],
+        "summary": "POST /api/save-user-voucher",
+        "description": "Access level: **Authenticated User**.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer JWT token"
+          },
+          "403": {
+            "description": "Insufficient role or resource ownership"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-all-voucher-by-userid": {
+      "get": {
+        "tags": [
+          "Vouchers"
+        ],
+        "summary": "GET /api/get-all-voucher-by-userid",
+        "description": "Access level: **Authenticated User**.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer JWT token"
+          },
+          "403": {
+            "description": "Insufficient role or resource ownership"
+          }
+        }
+      }
+    },
+    "/api/create-new-review": {
+      "post": {
+        "tags": [
+          "Reviews & Comments"
+        ],
+        "summary": "POST /api/create-new-review",
+        "description": "Access level: **Authenticated User**.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer JWT token"
+          },
+          "403": {
+            "description": "Insufficient role or resource ownership"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reply-review": {
+      "post": {
+        "tags": [
+          "Reviews & Comments"
+        ],
+        "summary": "POST /api/reply-review",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-all-review-by-productId": {
+      "get": {
+        "tags": [
+          "Products & Catalog"
+        ],
+        "summary": "GET /api/get-all-review-by-productId",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/delete-review": {
+      "delete": {
+        "tags": [
+          "Reviews & Comments"
+        ],
+        "summary": "DELETE /api/delete-review",
+        "description": "Access level: **Authenticated User**.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer JWT token"
+          },
+          "403": {
+            "description": "Insufficient role or resource ownership"
+          }
+        }
+      }
+    },
+    "/api/create-new-comment": {
+      "post": {
+        "tags": [
+          "Reviews & Comments"
+        ],
+        "summary": "POST /api/create-new-comment",
+        "description": "Access level: **Authenticated User**.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer JWT token"
+          },
+          "403": {
+            "description": "Insufficient role or resource ownership"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reply-comment": {
+      "post": {
+        "tags": [
+          "Reviews & Comments"
+        ],
+        "summary": "POST /api/reply-comment",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-all-comment-by-blogId": {
+      "get": {
+        "tags": [
+          "Blogs"
+        ],
+        "summary": "GET /api/get-all-comment-by-blogId",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/delete-comment": {
+      "delete": {
+        "tags": [
+          "Reviews & Comments"
+        ],
+        "summary": "DELETE /api/delete-comment",
+        "description": "Access level: **Authenticated User**.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer JWT token"
+          },
+          "403": {
+            "description": "Insufficient role or resource ownership"
+          }
+        }
+      }
+    },
+    "/api/add-shopcart": {
+      "post": {
+        "tags": [
+          "Shopping Cart"
+        ],
+        "summary": "POST /api/add-shopcart",
+        "description": "Access level: **Authenticated User**.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer JWT token"
+          },
+          "403": {
+            "description": "Insufficient role or resource ownership"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-all-shopcart-by-userId": {
+      "get": {
+        "tags": [
+          "Shopping Cart"
+        ],
+        "summary": "GET /api/get-all-shopcart-by-userId",
+        "description": "Access level: **Authenticated User**.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer JWT token"
+          },
+          "403": {
+            "description": "Insufficient role or resource ownership"
+          }
+        }
+      }
+    },
+    "/api/delete-item-shopcart": {
+      "delete": {
+        "tags": [
+          "Shopping Cart"
+        ],
+        "summary": "DELETE /api/delete-item-shopcart",
+        "description": "Access level: **Authenticated User**.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer JWT token"
+          },
+          "403": {
+            "description": "Insufficient role or resource ownership"
+          }
+        }
+      }
+    },
+    "/api/create-new-order": {
+      "post": {
+        "tags": [
+          "Orders & Payments"
+        ],
+        "summary": "Create server-authoritative COD order inside DB transaction",
+        "description": "Access level: **Authenticated User**.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Order created and stock decremented atomically"
+          },
+          "400": {
+            "description": "Invalid voucher or order parameters"
+          },
+          "409": {
+            "description": "Insufficient stock or stale cart mismatch"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrderRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-all-order": {
+      "get": {
+        "tags": [
+          "Orders & Payments"
+        ],
+        "summary": "GET /api/get-all-order",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-detail-order": {
+      "get": {
+        "tags": [
+          "Orders & Payments"
+        ],
+        "summary": "Get order detail with customer-safe statusHistory timeline",
+        "description": "Access level: **Authenticated User**.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer JWT token"
+          },
+          "403": {
+            "description": "Insufficient role or resource ownership"
+          }
+        }
+      }
+    },
+    "/api/update-status-order": {
+      "put": {
+        "tags": [
+          "Orders & Payments"
+        ],
+        "summary": "Transition order status with role-based guards and inventory restore on S7 cancellation",
+        "description": "Access level: **Authenticated User**.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer JWT token"
+          },
+          "403": {
+            "description": "Insufficient role or resource ownership"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "statusId"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "integer"
+                  },
+                  "statusId": {
+                    "type": "string",
+                    "enum": [
+                      "S3",
+                      "S4",
+                      "S5",
+                      "S6",
+                      "S7",
+                      "S8"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-all-order-by-user": {
+      "get": {
+        "tags": [
+          "Orders & Payments"
+        ],
+        "summary": "List authenticated customer orders with sanitized statusHistory timeline",
+        "description": "Access level: **Authenticated User**.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer JWT token"
+          },
+          "403": {
+            "description": "Insufficient role or resource ownership"
+          }
+        }
+      }
+    },
+    "/api/payment-order": {
+      "post": {
+        "tags": [
+          "Orders & Payments"
+        ],
+        "summary": "POST /api/payment-order",
+        "description": "Access level: **Authenticated User**.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer JWT token"
+          },
+          "403": {
+            "description": "Insufficient role or resource ownership"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/payment-order-success": {
+      "post": {
+        "tags": [
+          "Orders & Payments"
+        ],
+        "summary": "POST /api/payment-order-success",
+        "description": "Access level: **Authenticated User**.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer JWT token"
+          },
+          "403": {
+            "description": "Insufficient role or resource ownership"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/payment-order-vnpay": {
+      "post": {
+        "tags": [
+          "Orders & Payments"
+        ],
+        "summary": "POST /api/payment-order-vnpay",
+        "description": "Access level: **Authenticated User**.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer JWT token"
+          },
+          "403": {
+            "description": "Insufficient role or resource ownership"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/vnpay_ipn": {
+      "get": {
+        "tags": [
+          "Orders & Payments"
+        ],
+        "summary": "GET /api/vnpay_ipn",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/vnpay_return": {
+      "post": {
+        "tags": [
+          "Orders & Payments"
+        ],
+        "summary": "POST /api/vnpay_return",
+        "description": "Access level: **Authenticated User**.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer JWT token"
+          },
+          "403": {
+            "description": "Insufficient role or resource ownership"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/payment-order-vnpay-success": {
+      "post": {
+        "tags": [
+          "Orders & Payments"
+        ],
+        "summary": "POST /api/payment-order-vnpay-success",
+        "description": "Access level: **Authenticated User**.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer JWT token"
+          },
+          "403": {
+            "description": "Insufficient role or resource ownership"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/confirm-order": {
+      "put": {
+        "tags": [
+          "Orders & Payments"
+        ],
+        "summary": "PUT /api/confirm-order",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-all-order-by-shipper": {
+      "get": {
+        "tags": [
+          "Orders & Payments"
+        ],
+        "summary": "GET /api/get-all-order-by-shipper",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/update-image-order": {
+      "put": {
+        "tags": [
+          "Orders & Payments"
+        ],
+        "summary": "PUT /api/update-image-order",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/create-new-address-user": {
+      "post": {
+        "tags": [
+          "User Addresses"
+        ],
+        "summary": "POST /api/create-new-address-user",
+        "description": "Access level: **Authenticated User**.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer JWT token"
+          },
+          "403": {
+            "description": "Insufficient role or resource ownership"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-all-address-user": {
+      "get": {
+        "tags": [
+          "User Addresses"
+        ],
+        "summary": "GET /api/get-all-address-user",
+        "description": "Access level: **Authenticated User**.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer JWT token"
+          },
+          "403": {
+            "description": "Insufficient role or resource ownership"
+          }
+        }
+      }
+    },
+    "/api/delete-address-user": {
+      "delete": {
+        "tags": [
+          "User Addresses"
+        ],
+        "summary": "DELETE /api/delete-address-user",
+        "description": "Access level: **Authenticated User**.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer JWT token"
+          },
+          "403": {
+            "description": "Insufficient role or resource ownership"
+          }
+        }
+      }
+    },
+    "/api/edit-address-user": {
+      "put": {
+        "tags": [
+          "User Addresses"
+        ],
+        "summary": "PUT /api/edit-address-user",
+        "description": "Access level: **Authenticated User**.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer JWT token"
+          },
+          "403": {
+            "description": "Insufficient role or resource ownership"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-detail-address-user-by-id": {
+      "get": {
+        "tags": [
+          "User Addresses"
+        ],
+        "summary": "GET /api/get-detail-address-user-by-id",
+        "description": "Access level: **Authenticated User**.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer JWT token"
+          },
+          "403": {
+            "description": "Insufficient role or resource ownership"
+          }
+        }
+      }
+    },
+    "/api/create-new-room": {
+      "post": {
+        "tags": [
+          "Realtime Chat"
+        ],
+        "summary": "POST /api/create-new-room",
+        "description": "Access level: **Authenticated User**.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer JWT token"
+          },
+          "403": {
+            "description": "Insufficient role or resource ownership"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sendMessage": {
+      "post": {
+        "tags": [
+          "Realtime Chat"
+        ],
+        "summary": "POST /api/sendMessage",
+        "description": "Access level: **Authenticated User**.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer JWT token"
+          },
+          "403": {
+            "description": "Insufficient role or resource ownership"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/loadMessage": {
+      "get": {
+        "tags": [
+          "Realtime Chat"
+        ],
+        "summary": "GET /api/loadMessage",
+        "description": "Access level: **Authenticated User**.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer JWT token"
+          },
+          "403": {
+            "description": "Insufficient role or resource ownership"
+          }
+        }
+      }
+    },
+    "/api/listRoomOfUser": {
+      "get": {
+        "tags": [
+          "Realtime Chat"
+        ],
+        "summary": "GET /api/listRoomOfUser",
+        "description": "Access level: **Authenticated User**.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer JWT token"
+          },
+          "403": {
+            "description": "Insufficient role or resource ownership"
+          }
+        }
+      }
+    },
+    "/api/listRoomOfAdmin": {
+      "get": {
+        "tags": [
+          "Realtime Chat"
+        ],
+        "summary": "GET /api/listRoomOfAdmin",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-count-card-statistic": {
+      "get": {
+        "tags": [
+          "Admin Statistics"
+        ],
+        "summary": "GET /api/get-count-card-statistic",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-count-status-order": {
+      "get": {
+        "tags": [
+          "Orders & Payments"
+        ],
+        "summary": "GET /api/get-count-status-order",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-statistic-by-month": {
+      "get": {
+        "tags": [
+          "Admin Statistics"
+        ],
+        "summary": "GET /api/get-statistic-by-month",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-statistic-by-day": {
+      "get": {
+        "tags": [
+          "Admin Statistics"
+        ],
+        "summary": "GET /api/get-statistic-by-day",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-statistic-overturn": {
+      "get": {
+        "tags": [
+          "Admin Statistics"
+        ],
+        "summary": "GET /api/get-statistic-overturn",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-statistic-profit": {
+      "get": {
+        "tags": [
+          "Admin Statistics"
+        ],
+        "summary": "GET /api/get-statistic-profit",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-statistic-stock-product": {
+      "get": {
+        "tags": [
+          "Products & Catalog"
+        ],
+        "summary": "GET /api/get-statistic-stock-product",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/create-new-supplier": {
+      "post": {
+        "tags": [
+          "Suppliers"
+        ],
+        "summary": "POST /api/create-new-supplier",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-detail-supplier": {
+      "get": {
+        "tags": [
+          "Suppliers"
+        ],
+        "summary": "GET /api/get-detail-supplier",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-all-supplier": {
+      "get": {
+        "tags": [
+          "Suppliers"
+        ],
+        "summary": "GET /api/get-all-supplier",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/update-supplier": {
+      "put": {
+        "tags": [
+          "Suppliers"
+        ],
+        "summary": "PUT /api/update-supplier",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/delete-supplier": {
+      "delete": {
+        "tags": [
+          "Suppliers"
+        ],
+        "summary": "DELETE /api/delete-supplier",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/create-new-receipt": {
+      "post": {
+        "tags": [
+          "Inventory Receipts"
+        ],
+        "summary": "POST /api/create-new-receipt",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-detail-receipt": {
+      "get": {
+        "tags": [
+          "Inventory Receipts"
+        ],
+        "summary": "GET /api/get-detail-receipt",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-all-receipt": {
+      "get": {
+        "tags": [
+          "Inventory Receipts"
+        ],
+        "summary": "GET /api/get-all-receipt",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/update-receipt": {
+      "put": {
+        "tags": [
+          "Inventory Receipts"
+        ],
+        "summary": "PUT /api/update-receipt",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/delete-receipt": {
+      "delete": {
+        "tags": [
+          "Inventory Receipts"
+        ],
+        "summary": "DELETE /api/delete-receipt",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/create-new-detail-receipt": {
+      "post": {
+        "tags": [
+          "Inventory Receipts"
+        ],
+        "summary": "POST /api/create-new-detail-receipt",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-all-blockchainlog": {
+      "get": {
+        "tags": [
+          "Blockchain Audit"
+        ],
+        "summary": "GET /api/get-all-blockchainlog",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/get-all-blockchainlogLC": {
+      "get": {
+        "tags": [
+          "Blockchain Audit"
+        ],
+        "summary": "GET /api/get-all-blockchainlogLC",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/blockchain/overview": {
+      "get": {
+        "tags": [
+          "Blockchain Audit"
+        ],
+        "summary": "Live Blockchain sync telemetry, queue counts, throughput, latency, and gas totals (Admin)",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Audit dashboard metrics",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockchainOverview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/blockchain/orders/{id}/timeline": {
+      "get": {
+        "tags": [
+          "Orders & Payments"
+        ],
+        "summary": "Admin audit timeline for an order including sync status, txHash, and blockNumber",
+        "description": "Access level: **Public**.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/blockchain/sync": {
+      "post": {
+        "tags": [
+          "Blockchain Audit"
+        ],
+        "summary": "Trigger immediate incremental batch sync of PENDING audit logs to Ethereum/Ganache (Admin)",
+        "description": "Access level: **Public**.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful API response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/blockchain/verify/{id}": {
+      "get": {
+        "tags": [
+          "Blockchain Audit"
+        ],
+        "summary": "Run 3-layer tamper verification (DB snapshot hash, local hash chain, on-chain Smart Contract)",
+        "description": "Access level: **Public**.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Three-layer verification verdict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

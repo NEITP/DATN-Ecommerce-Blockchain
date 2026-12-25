@@ -29,8 +29,19 @@ const statisticController = require('../controllers/statisticController');
 const supplierController = require('../controllers/supplierController');
 const receiptController = require('../controllers/receiptController');
 const blockchainLogController = require('../controllers/blockchainLogController');
+const { buildOpenApiSpec } = require('../docs/openapi');
+const { SWAGGER_HTML, SWAGGER_UI_JS } = require('../docs/swaggerUi');
 
 const router = express.Router();
+
+// ==================== OPENAPI / SWAGGER DOCS ====================
+let cachedOpenApiSpec = null;
+router.get('/docs', (_req, res) => res.type('html').send(SWAGGER_HTML));
+router.get('/docs/ui.js', (_req, res) => res.type('application/javascript').send(SWAGGER_UI_JS));
+router.get('/docs/openapi.json', (_req, res) => {
+  if (!cachedOpenApiSpec) cachedOpenApiSpec = buildOpenApiSpec(router);
+  return res.json(cachedOpenApiSpec);
+});
 
 // ==================== HEALTH & UPLOAD ====================
 router.get('/health', healthController.getHealth);

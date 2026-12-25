@@ -9,6 +9,7 @@
     "build": "vite build",
     "test": "node --test",
     "test:checkout": "node --test e2e/checkout.mjs",
+    "test:blockchain-e2e": "node --test e2e/blockchain-e2e.mjs",
     "preview": "vite preview --port 5000 --host"
   },
   "dependencies": {

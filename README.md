@@ -12,14 +12,15 @@ Kho lưu trữ **Monorepo hợp nhất** (hợp nhất và tái cấu trúc toà
 
 ## Tính năng nổi bật
 
-- **Cửa hàng trực tuyến (Storefront)**: Trang chủ, danh mục, lọc/sắp xếp sản phẩm, chi tiết biến thể màu sắc & kích cỡ theo tồn kho thực, giỏ hàng Redux Persist, mã giảm giá (Voucher), đánh giá 1–5 sao, bài viết Blog và gợi ý sản phẩm cá nhân hóa (Item-based Cosine Similarity + TTL Cache).
-- **Thanh toán đa kênh an toàn (Server-Authoritative)**: Hỗ trợ **COD**, **VNPay (HMAC-SHA512 + IPN)** và **PayPal REST Orders v2** — toàn bộ tính giá, áp voucher, trừ/hoàn tồn kho thực thi phía Backend trong Database Transaction có khóa dòng (`SELECT ... FOR UPDATE`).
+- **Cửa hàng trực tuyến (Storefront)**: Giao diện editorial responsive (Desktop + Mobile 375px), tìm kiếm tức thời không dấu, bộ lọc kết hợp đa tiêu chí (danh mục, thương hiệu, kích cỡ, khoảng giá, còn hàng, giảm giá), Wishlist & Lịch sử đã xem cô lập theo từng tài khoản, hành trình theo dõi đơn hàng trực quan với mốc thời gian thực, và **Hệ thống gợi ý sản phẩm lai (Hybrid Recommender)** kết hợp lịch sử mua hàng + đánh giá + Shrinkage Item-CF + độ tương đồng nội dung.
+- **Thanh toán đa kênh an toàn (Server-Authoritative)**: Hỗ trợ **COD**, **VNPay (HMAC-SHA512 + IPN)** và **PayPal REST Orders v2** — toàn bộ tính giá, áp voucher, trừ/hoàn tồn kho thực thi phía Backend trong Database Transaction có khóa dòng (`SELECT ... FOR UPDATE`), kèm cơ chế tự động hoàn kho và hoàn voucher sau 30 phút cho đơn thanh toán online bị bỏ dở.
 - **Trò chuyện thời gian thực (Realtime Support Chat)**: Socket.IO xác thực bằng JWT, cô lập theo từng phòng chat (`room:<id>`), sử dụng duy nhất một kết nối `SocketContext`.
 - **Trang Quản trị (Admin Dashboard & RBAC)**: Phân quyền chặt chẽ 4 vai trò (`Admin R1`, `Staff R4`, `Shipper R3`, `Customer R2`), quản lý sản phẩm/biến thể/ảnh upload multipart, phiếu nhập kho tự động cập nhật tồn kho, quản lý đơn hàng, thống kê doanh thu/lợi nhuận/tồn kho bằng Chart.js v4 và xuất báo cáo CSV/Excel an toàn.
 - **Kiểm toán Blockchain chống sửa đổi dữ liệu**:
   - Smart Contract [`BlockchainLog.sol`](./blockchain/contracts/BlockchainLog.sol) có phân quyền `Ownable` / `authorizedWriters`, dùng `bytes32` + `indexed` events, chống trùng $O(1)$ qua `hashExists` và hỗ trợ ghi theo lô (`addLogBatch`).
   - Sequelize Audit Hook tự động băm **Canonical JSON Snapshot** của 10 bảng nghiệp vụ trọng yếu nối chuỗi `previousHash`, đồng bộ bất đồng bộ theo hàng đợi `PENDING → SYNCED` bằng `ethers` v6.
-  - Tính năng **Kiểm tra toàn vẹn 3 lớp** trực tiếp trên giao diện Admin (`GET /api/blockchain/verify/:id`) giúp chứng minh phát hiện chỉnh sửa trái phép DB khi bảo vệ đồ án.
+  - Dashboard Blockchain Realtime trên giao diện Admin (`/admin/BlockchainLogDB`) theo dõi trạng thái RPC, tốc độ ghi, độ trễ đồng bộ, chi phí Gas theo giao dịch, timeline lịch sử từng đơn hàng, tự động đồng bộ bù khi RPC kết nối lại và **Kiểm tra toàn vẹn 3 lớp (`VERIFIED` / `UNCONFIRMED` / `MISMATCH`)**.
+- **Chuẩn hóa API & Đánh giá Định lượng**: Đặc tả **OpenAPI 3.0.3** đầy đủ 139 endpoints kèm Swagger Explorer tại `/api/docs`, bộ benchmark tải **k6** so sánh hiệu năng bật/tắt Blockchain, và bộ script đánh giá chất lượng gợi ý (`eval:recommender`) + demo phát hiện chỉnh sửa dữ liệu (`demo:tamper`).
 
 ---
 
@@ -27,10 +28,11 @@ Kho lưu trữ **Monorepo hợp nhất** (hợp nhất và tái cấu trúc toà
 
 ```text
 DATN-Ecommerce-Blockchain/
-├── blockchain/            # Smart Contract Solidity, biên dịch solc, deploy ethers v6 & unit test
-├── backend/               # Node.js Express API (CommonJS thuần), 23 models MySQL, migrations, seeders & tests
-├── frontend/              # React 18 + Vite 6 + Dart Sass + React Router v6 + Bootstrap 5
-├── docs/                  # Bộ tài liệu kỹ thuật chi tiết phục vụ đồ án tốt nghiệp
+├── blockchain/            # Smart Contract Solidity, biên dịch solc, deploy ethers v6 (tái sử dụng contract) & test
+├── backend/               # Node.js Express API, 23 models MySQL, migrations, seed:demo, OpenAPI 3.0.3 & tests
+├── frontend/              # React 18 + Vite 6 + Dart Sass + Storefront/Admin UI & Playwright E2E
+├── benchmarks/            # Kịch bản k6 load testing & orchestrator so sánh hiệu năng Blockchain ON vs OFF
+├── docs/                  # Bộ tài liệu kỹ thuật, sơ đồ Mermaid, OpenAPI JSON, Benchmark & Kịch bản bảo vệ
 ├── docker-compose.yml     # Dựng đồng bộ MySQL + Ganache + Deploy Contract + Backend + Frontend
 └── .env.example           # Mẫu biến môi trường (không chứa thông tin bí mật)
 ```
@@ -52,6 +54,8 @@ docker compose up --build -d
 # 3. Chạy migration và nạp dữ liệu khởi tạo lần đầu
 docker compose exec backend npm run migrate
 docker compose exec backend npm run seed
+# (Tùy chọn) Nạp bộ dữ liệu demo gồm 120 sản phẩm, 96 đơn hàng, 162 đánh giá, 8 voucher:
+docker compose exec backend npm run seed:demo
 ```
 
 **Lưu ý:** MySQL chỉ dùng các mật khẩu khởi tạo khi volume dữ liệu còn trống. Với volume đã tồn tại, đổi mật khẩu trong MySQL theo quy trình quản trị rồi cập nhật `.env` tương ứng; sao lưu dữ liệu trước khi thao tác. Không xóa volume nếu cần giữ dữ liệu. Cổng MySQL và Ganache chỉ được bind tới localhost trên máy host.
@@ -61,6 +65,7 @@ docker compose exec backend npm run seed
 Sau khi khởi động thành công:
 - **Storefront & Admin UI:** `http://localhost:5000` (Admin tại `http://localhost:5000/admin`)
 - **Backend API & Healthcheck:** `http://localhost:8063/api/health`
+- **Swagger / OpenAPI 3.0.3 Explorer:** `http://localhost:8063/api/docs` (spec JSON tại `/api/docs/openapi.json`)
 - **Local Blockchain (Ganache RPC):** `http://127.0.0.1:8545`
 - **Tài khoản Admin:** đặt `SEED_ADMIN_EMAIL` và `SEED_ADMIN_PASSWORD` (ít nhất 12 ký tự) trước khi seed; không có mật khẩu mặc định. `SEED_CHAT_ADMIN_EMAIL` tùy chọn, dùng cùng mật khẩu.
 
@@ -124,13 +129,16 @@ Bài kiểm thử đối chiếu tổng tiền từ giỏ hàng đến lịch s�
 
 ## Bộ Tài liệu Kỹ thuật (Đồ án Tốt nghiệp)
 
-Toàn bộ tài liệu phân tích, thiết kế và hướng dẫn vận hành được đặt trong thư mục [`docs/`](./docs/):
+Toàn bộ tài liệu phân tích, thiết kế, thực nghiệm và kịch bản bảo vệ được đặt trong thư mục [`docs/`](./docs/):
 
-1. **[Tài liệu Kỹ thuật Tổng thể (`docs/TECHNICAL_DOCUMENTATION.md`)](./docs/TECHNICAL_DOCUMENTATION.md)** — Kiến trúc hệ thống, luồng nghiệp vụ (Mermaid), so sánh trước & sau cải tiến phục vụ bảo vệ đồ án.
-2. **[Thiết kế Cơ sở dữ liệu (`docs/DATABASE_DESIGN.md`)](./docs/DATABASE_DESIGN.md)** — Sơ đồ ERD, mô tả 23 bảng dữ liệu, khóa ngoại, unique/composite index và chuẩn hóa tồn kho.
-3. **[Đặc tả API & Socket.IO (`docs/API_SPECIFICATION.md`)](./docs/API_SPECIFICATION.md)** — Danh sách toàn bộ REST endpoints, ma trận phân quyền RBAC và giao thức Socket.IO.
-4. **[Kiến trúc Blockchain (`docs/BLOCKCHAIN_ARCHITECTURE.md`)](./docs/BLOCKCHAIN_ARCHITECTURE.md)** — Thiết kế `BlockchainLog.sol`, thuật toán băm Canonical JSON Hash Chain, đồng bộ gia tăng $O(K)$ và kịch bản demo phát hiện giả mạo.
-5. **[Triển khai & Nhật ký Bảo mật (`docs/DEPLOYMENT_AND_SECURITY.md`)](./docs/DEPLOYMENT_AND_SECURITY.md)** — Bảng tổng hợp 11+ nhóm lỗ hổng bảo mật đã khắc phục (P0–P3) và hướng dẫn triển khai Docker/Production.
+1. **[Tài liệu Kỹ thuật Tổng thể (`docs/TECHNICAL_DOCUMENTATION.md`)](./docs/TECHNICAL_DOCUMENTATION.md)** — Kiến trúc hệ thống, luồng nghiệp vụ và so sánh trước/sau cải tiến.
+2. **[Sơ đồ Kiến trúc & Quy trình (`docs/ARCHITECTURE_DIAGRAMS.md`)](./docs/ARCHITECTURE_DIAGRAMS.md)** — Tổng hợp đầy đủ sơ đồ Mermaid: System Architecture, ERD 23 bảng, Sequence Diagrams (Checkout/Expiry, Blockchain Sync/Recovery, 3-Layer Tamper Verification) và Hybrid Recommender Pipeline.
+3. **[Thiết kế Cơ sở dữ liệu (`docs/DATABASE_DESIGN.md`)](./docs/DATABASE_DESIGN.md)** — Sơ đồ ERD, mô tả 23 bảng dữ liệu, khóa ngoại, index và cấu trúc `blockchainlogs`.
+4. **[Đặc tả API & OpenAPI 3.0.3 (`docs/API_SPECIFICATION.md`](./docs/API_SPECIFICATION.md) · [`docs/openapi.json`](./docs/openapi.json))** — Danh sách đầy đủ 139 REST endpoints, ma trận phân quyền RBAC và đặc tả OpenAPI 3.0.3 chuẩn Swagger.
+5. **[Kiến trúc Blockchain (`docs/BLOCKCHAIN_ARCHITECTURE.md`)](./docs/BLOCKCHAIN_ARCHITECTURE.md)** — Thiết kế `BlockchainLog.sol`, Canonical JSON Hash Chain, tối ưu chống deadlock post-commit micro-batch, đồng bộ gia tăng $O(K)$ và kiểm chứng 3 lớp.
+6. **[Báo cáo Thực nghiệm & Hiệu năng (`docs/PERFORMANCE_BENCHMARK.md`)](./docs/PERFORMANCE_BENCHMARK.md)** — Kết quả đo tải k6 (so sánh Bật/Tắt Blockchain, tối ưu deadlock, chi phí Gas) và đánh giá chất lượng Hybrid Recommender so với Baseline.
+7. **[Triển khai & Nhật ký Bảo mật (`docs/DEPLOYMENT_AND_SECURITY.md`)](./docs/DEPLOYMENT_AND_SECURITY.md)** — Bảng tổng hợp 11+ nhóm lỗ hổng bảo mật đã khắc phục (P0–P3) và hướng dẫn triển khai Docker/Production.
+8. **[Kịch bản Bảo vệ Đồ án (`docs/THESIS_DEFENSE_RUNBOOK.md`)](./docs/THESIS_DEFENSE_RUNBOOK.md)** — Hướng dẫn chuẩn bị môi trường demo, kịch bản trình diễn trực tiếp 12 phút (gồm demo phát hiện sửa dữ liệu `demo:tamper`) và bộ câu hỏi hội đồng.
 
 ---
 

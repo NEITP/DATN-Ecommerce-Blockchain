@@ -70,7 +70,7 @@ erDiagram
 ### 3.1. Nhóm Danh mục & Người dùng
 1. **`allcodes`**: Bảng từ điển dùng chung (`type`, `code` UNIQUE, `value`) quản lý:
    - `ROLE`: `R1` (Admin), `R2` (Khách hàng), `R3` (Shipper), `R4` (Nhân viên bán hàng/Saler)
-   - `STATUS` / `STATUS-ORDER`: `S1` (Hoạt động), `S2` (Vô hiệu), `S3` (Chờ xác nhận), `S4` (Đã xác nhận/Đóng gói), `S5` (Đang giao), `S6` (Đã giao thành công), `S7` (Đã hủy), `S8` (Chờ thanh toán online)
+   - `STATUS` / `STATUS-ORDER`: `S1` (Hoạt động), `S2` (Vô hiệu), `S3` (Chờ xác nhận), `S4` (Đã xác nhận/Đóng gói), `S5` (Đang giao), `S6` (Đã giao thành công), `S7` (Đã hủy), `S8` (Hoàn trả)
    - `GENDER`, `CATEGORY`, `BRAND`, `SIZE`, `SUBJECT`, `TYPEVOUCHER`
 2. **`users`**: Tài khoản người dùng (`email` UNIQUE, `password` bcrypt per-user salt, `roleId` mặc định `'R2'`, `statusId` mặc định `'S1'`, `isActiveEmail`, `verifyEmailToken`/`ExpiresAt`, `resetPasswordToken`/`ExpiresAt`, `image` URL).
 3. **`addressusers`**: Sổ địa chỉ giao hàng gắn chặt `userId -> users.id` (`ON DELETE CASCADE`).
@@ -109,7 +109,7 @@ erDiagram
     - `dataSnapshot` (`LONGTEXT` — Canonical JSON của dữ liệu bản ghi, đã loại bỏ trường mật khẩu/token)
     - `hash` (`VARCHAR(66)` `UNIQUE` — `0x` + SHA-256)
     - `previousHash` (`VARCHAR(66)` — liên kết chuỗi băm với bản ghi trước đó, bản ghi đầu nối `GENESIS_HASH = 0x00...00`)
-    - Thông tin neo on-chain: `txHash`, `blockHash`, `blockNumber`, `onChainLogId`, `senderAddress`, `syncStatus` (`PENDING`/`SYNCED`/`FAILED`), `errorMessage`.
+    - Thông tin neo on-chain & đo lường: `txHash`, `blockHash`, `blockNumber`, `onChainLogId`, `senderAddress`, `gasUsed`, `gasPriceWei`, `syncedAt`, `syncStatus` (`PENDING`/`SYNCED`/`FAILED`), `errorMessage`.
 
 ---
 

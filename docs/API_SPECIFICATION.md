@@ -31,6 +31,8 @@ Tài liệu này liệt kê đầy đủ các endpoint REST API (định nghĩa 
 | Method | Endpoint | Quyền | Mô tả |
 |---|---|---|---|
 | `GET` | `/api/health` | `Public` | Kiểm tra tình trạng Server, kết nối MySQL và trạng thái kết nối Blockchain |
+| `GET` | `/api/docs` | `Public` | Giao diện Swagger / OpenAPI 3.0.3 Explorer tương tác (hỗ trợ tìm kiếm & Try it out) |
+| `GET` | `/api/docs/openapi.json` | `Public` | Đặc tả OpenAPI 3.0.3 chuẩn JSON (xuất tĩnh tại [`docs/openapi.json`](./openapi.json)) |
 | `POST` | `/api/upload` | `User` | Upload ảnh `multipart/form-data` (trường `file`, MIME `jpeg/png/webp/gif`, tối đa `5MB`) → trả `{ errCode: 0, url: "/uploads/<uuid>.<ext>" }` |
 
 ---
@@ -81,7 +83,7 @@ Tài liệu này liệt kê đầy đủ các endpoint REST API (định nghĩa 
 | `GET` | `/api/get-all-product-admin` | `Admin` | Toàn bộ sản phẩm (cả đang ẩn `S2`) kèm biến thể & tồn kho |
 | `GET` | `/api/get-detail-product-by-id` | `Public` | Chi tiết sản phẩm (tăng `view` không sinh rác blockchain log) |
 | `GET` | `/api/get-product-feature`, `/api/get-product-new` | `Public` | Sản phẩm nổi bật / mới nhất |
-| `GET` | `/api/get-product-recommend` | `Optional` | Gợi ý sản phẩm qua `recommenderService` (Item-based Cosine Similarity + TTL Cache) |
+| `GET` | `/api/get-product-recommend` | `Optional` | Gợi ý sản phẩm lai qua `recommenderService` (Implicit Purchases + Explicit Ratings + Shrinkage Item-CF + Content Affinity; hỗ trợ `userId`, `productId`, `limit`) |
 | `GET` | `/api/get-product-shopcart` | `User` | Gợi ý sản phẩm liên quan theo giỏ hàng của `req.user.id` |
 | `POST/PUT` | `/api/create-new-product`, `/api/update-product`, `/api/active-product`, `/api/unactive-product` | `Admin` | Quản lý sản phẩm gốc |
 | `CRUD` | `/api/*-product-detail*`, `/api/*-product-detail-image*`, `/api/*-product-detail-size*` | `GET: Public` / `Write: Admin` | Quản lý biến thể, ảnh (URL) và kích cỡ/tồn kho `stock` |
@@ -106,8 +108,8 @@ Tài liệu này liệt kê đầy đủ các endpoint REST API (định nghĩa 
 | `GET` | `/api/vnpay_ipn` | `Public (VNPay)` | Server-to-server IPN callback: xác thực chữ ký `timingSafeEqual`, `vnp_ResponseCode === '00'`, khớp `vnp_Amount` |
 | `POST` | `/api/vnpay_return` | `User` | Xác thực tham số VNPay return phía server & hoàn tất/hủy đơn an toàn |
 | `GET` | `/api/get-all-order` | `Admin` | Danh sách toàn bộ đơn hàng có phân trang & lọc trạng thái |
-| `GET` | `/api/get-detail-order` | `User` | Chi tiết đơn hàng (chỉ chủ đơn, Shipper phụ trách hoặc Admin được xem) |
-| `GET` | `/api/get-all-order-by-user` | `User` | Lịch sử đơn hàng của chính `req.user.id` |
+| `GET` | `/api/get-detail-order` | `User` | Chi tiết đơn hàng kèm `statusHistory` đã lọc sạch cho khách (chỉ chủ đơn, Shipper phụ trách hoặc Admin được xem) |
+| `GET` | `/api/get-all-order-by-user` | `User` | Lịch sử đơn hàng của chính `req.user.id` kèm `statusHistory` (`{ statusId, createdAt }`) |
 | `PUT` | `/api/update-status-order` | `User` | Khách hàng chỉ được hủy (`S7`) đơn của mình đang ở `S3`; Admin/Shipper chuyển trạng thái `S3→S4→S5→S6/S7`; hủy đơn tự hoàn tồn kho từ DB |
 | `PUT/GET` | `/api/confirm-order`, `/api/get-all-order-by-shipper`, `/api/update-image-order` | `Shipper` | Nhận giao đơn, xem đơn của shipper và cập nhật ảnh xác nhận giao hàng |
 
