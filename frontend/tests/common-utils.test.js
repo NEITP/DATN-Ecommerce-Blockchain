@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { getAuthToken, safeParseUser, clearAuthStorage, resolveImageUrl } from '../src/utils/CommonUtils.js';
+
+function storage(values = {}) {
+  const data = new Map(Object.entries(values));
+  return {
+    getItem: (key) => data.has(key) ? data.get(key) : null,
+    removeItem: (key) => data.delete(key),
+  };
+}
+
+test('getAuthToken handles missing and quoted tokens', () => {
+  globalThis.localStorage = storage();
+  assert.equal(getAuthToken(), null);
+  globalThis.localStorage = storage({ token: '"abc"' });
+  assert.equal(getAuthToken(), 'abc');
+  globalThis.localStorage = { getItem() { throw new Error('blocked'); } };
+  assert.equal(getAuthToken(), null);
+});
+
+test('safeParseUser rejects invalid data', () => {
+  for (const raw of [null, '', 'undefined', 'null', '{', '{}', '[]']) {
+    globalThis.localStorage = storage({ userData: raw });
+    assert.equal(safeParseUser(), null);
+  }
+  globalThis.localStorage = storage({ userData: JSON.stringify({ id: 7, name: 'Test' }) });
+  assert.deepEqual(safeParseUser(), { id: 7, name: 'Test' });
+});
+
+test('clearAuthStorage removes only auth keys', () => {
+  globalThis.localStorage = storage({ userData: '{}', token: 'abc', other: 'keep' });
+  clearAuthStorage();
+  assert.equal(localStorage.getItem('userData'), null);
+  assert.equal(localStorage.getItem('token'), null);
+  assert.equal(localStorage.getItem('other'), 'keep');
+  globalThis.localStorage = { removeItem() { throw new Error('blocked'); } };
+  assert.doesNotThrow(clearAuthStorage);
+});
+
+test('resolveImageUrl handles fallback and common paths', () => {
+  assert.equal(resolveImageUrl(null, '/fallback.png'), '/fallback.png');
+  assert.equal(resolveImageUrl('  ', '/fallback.png'), '/fallback.png');
+  assert.equal(resolveImageUrl('https://example.com/a.png'), 'https://example.com/a.png');
+  assert.equal(resolveImageUrl('uploads/a.png'), '/uploads/a.png');
+  assert.equal(resolveImageUrl('/uploads/a.png'), '/uploads/a.png');
+});
