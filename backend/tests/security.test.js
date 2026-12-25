@@ -351,3 +351,16 @@ test('production JWT secret policy', (t) => {
   process.env.JWT_SECRET = 'short';
   assert.doesNotThrow(() => verifyAccessToken(signAccessToken(1)));
 });
+
+
+test('server rejects invalid production JWT secret before startup', () => {
+  const { spawnSync } = require('node:child_process');
+  const result = spawnSync(process.execPath, [path.join(__dirname, '../src/server.js')], {
+    env: { ...process.env, NODE_ENV: 'production', JWT_SECRET: 'short' },
+    encoding: 'utf8',
+    timeout: 5000,
+  });
+  assert.ifError(result.error);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /JWT_SECRET/);
+});
