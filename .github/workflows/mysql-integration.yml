@@ -1,0 +1,31 @@
+name: MySQL integration
+on: [push, pull_request]
+permissions: { contents: read }
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    env:
+      NODE_ENV: test
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: ci_test_password
+      DB_NAME: ecom_test
+      DB_NAME_TEST: ecom_test
+      SEED_ADMIN_EMAIL: ci-admin@example.test
+      SEED_ADMIN_PASSWORD: ci_admin_password_for_test
+      RUN_MYSQL_INTEGRATION: '1'
+      JWT_SECRET: ci_only_secret_not_for_production
+      BLOCKCHAIN_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - name: Start MySQL
+        run: docker run -d --rm --name ci-mysql -e MYSQL_ROOT_PASSWORD=ci_test_password -e MYSQL_ROOT_HOST=% -e MYSQL_DATABASE=ecom_test -p 3306:3306 mysql:8.0
+      - name: Wait for MySQL
+        run: for i in $(seq 1 60); do docker exec ci-mysql mysql -h 127.0.0.1 -uroot -pci_test_password ecom_test -e 'SELECT 1' >/dev/null 2>&1 && exit 0; sleep 2; done; exit 1
+      - name: Migrate, seed and test
+        working-directory: backend
+        run: npm ci && npx sequelize-cli db:migrate --env test && npx sequelize-cli db:seed:all --env test && npx sequelize-cli db:seed:all --env test && node --test tests/mysql.integration.test.js
+        

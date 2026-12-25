@@ -6,6 +6,10 @@ const bcrypt = require('bcryptjs');
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface) {
+    const adminEmail = process.env.SEED_ADMIN_EMAIL?.trim();
+    const adminPassword = process.env.SEED_ADMIN_PASSWORD;
+    const chatAdminEmail = process.env.SEED_CHAT_ADMIN_EMAIL?.trim() || adminEmail;
+    if (!adminEmail || !adminPassword || adminPassword.length < 12) throw new Error('Set SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD (at least 12 characters) before seeding');
     const now = new Date();
 
     const allcodes = [
@@ -87,9 +91,6 @@ module.exports = {
     }
 
     // Seed initial Admin user (idempotent)
-    const adminEmail = process.env.SEED_ADMIN_EMAIL || 'admin@datn.local';
-    const adminPassword = process.env.SEED_ADMIN_PASSWORD || 'Admin@123';
-    const chatAdminEmail = process.env.SEED_CHAT_ADMIN_EMAIL || 'chat@gmail.com';
 
     const [existingUsers] = await queryInterface.sequelize.query(
       'SELECT email FROM users WHERE email IN (?, ?)',
@@ -138,10 +139,7 @@ module.exports = {
   },
 
   async down(queryInterface) {
-    const adminEmail = process.env.SEED_ADMIN_EMAIL || 'admin@datn.local';
-    const chatAdminEmail = process.env.SEED_CHAT_ADMIN_EMAIL || 'chat@gmail.com';
-
-    await queryInterface.bulkDelete('users', { email: [adminEmail, chatAdminEmail] });
+    // Users are kept on rollback because they may have existed before seeding.
     await queryInterface.bulkDelete('typeships', {
       type: ['Giao hàng tiêu chuẩn', 'Giao hàng nhanh', 'Giao hàng hỏa tốc'],
     });

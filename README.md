@@ -42,6 +42,7 @@ DATN-Ecommerce-Blockchain/
 ```bash
 # 1. Tạo file biến môi trường từ mẫu
 cp .env.example .env
+# Sửa .env: đặt SEED_ADMIN_EMAIL và SEED_ADMIN_PASSWORD (ít nhất 12 ký tự) trước khi khởi chạy.
 
 # 2. Khởi chạy toàn bộ 5 dịch vụ (MySQL, Ganache, Contract Deployer, Backend, Frontend)
 docker compose up --build -d
@@ -55,7 +56,7 @@ Sau khi khởi động thành công:
 - **Storefront & Admin UI:** `http://localhost:5000` (Admin tại `http://localhost:5000/admin`)
 - **Backend API & Healthcheck:** `http://localhost:8063/api/health`
 - **Local Blockchain (Ganache RPC):** `http://127.0.0.1:7545`
-- **Tài khoản Admin mặc định (từ `.env`):** `admin@datn.local` / `Admin@123456`
+- **Tài khoản Admin:** đặt `SEED_ADMIN_EMAIL` và `SEED_ADMIN_PASSWORD` (ít nhất 12 ký tự) trước khi seed; không có mật khẩu mặc định. `SEED_CHAT_ADMIN_EMAIL` tùy chọn, dùng cùng mật khẩu.
 
 ---
 
@@ -80,6 +81,16 @@ npm run migrate
 npm run seed
 npm test                # Chạy 16 bài kiểm thử tự động (JWT, RBAC, Hash Chain, VNPay, Pricing, HTTP)
 npm run dev             # Khởi chạy ở http://localhost:8063
+```
+**Kiểm thử tích hợp MySQL:** Test được bỏ qua mặc định. CI tạo MySQL tạm, chạy migration và seed hai lần, rồi kiểm tra đăng nhập và truy cập có xác thực.
+
+Để chạy cục bộ, dùng cơ sở dữ liệu thử nghiệm riêng và đặt `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME_TEST`, `JWT_SECRET`, `SEED_ADMIN_EMAIL` và `SEED_ADMIN_PASSWORD`. Trong Bash:
+
+```bash
+cd backend
+NODE_ENV=test npx sequelize-cli db:migrate --env test
+NODE_ENV=test npx sequelize-cli db:seed:all --env test
+NODE_ENV=test RUN_MYSQL_INTEGRATION=1 node --test tests/mysql.integration.test.js
 ```
 
 ### 3. Chạy Frontend (`frontend/`)
