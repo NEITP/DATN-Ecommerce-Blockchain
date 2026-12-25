@@ -87,10 +87,10 @@ cp .env.example .env    # Cập nhật thông số MySQL & JWT_SECRET
 npm install
 npm run migrate
 npm run seed
-npm test                # Chạy 16 bài kiểm thử tự động (JWT, RBAC, Hash Chain, VNPay, Pricing, HTTP)
+npm test                # Kiểm tra JWT, RBAC, hash chain, VNPay, giỏ hàng, giá và HTTP
 npm run dev             # Khởi chạy ở http://localhost:8063
 ```
-**Kiểm thử tích hợp MySQL:** Test được bỏ qua mặc định. CI tạo MySQL tạm, chạy migration và seed hai lần, rồi kiểm tra đăng nhập và truy cập có xác thực.
+**Kiểm thử tích hợp MySQL** được bỏ qua mặc định. CI tạo MySQL tạm, chạy migration một lần và seed hai lần, rồi kiểm tra đăng nhập, phân quyền và đặt hàng trên Chrome.
 
 Để chạy cục bộ, dùng cơ sở dữ liệu thử nghiệm riêng và đặt `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME_TEST`, `JWT_SECRET`, `SEED_ADMIN_EMAIL` và `SEED_ADMIN_PASSWORD`. Trong Bash:
 
@@ -110,6 +110,15 @@ npm test       # Kiểm thử các tiện ích frontend
 npm run dev             # Khởi chạy Vite Dev Server ở http://localhost:5000
 npm run build           # Đóng gói production vào frontend/dist/
 ```
+
+**Kiểm thử đặt hàng trên Chrome** dùng bản build frontend, API Express và MySQL 8. Cài sẵn Google Chrome, cài các gói của cả backend và frontend, rồi chạy migration và seed trên **database thử nghiệm dùng một lần** như mục 2. Bài kiểm thử tạo dữ liệu mẫu và nhật ký kiểm toán trong database này. Giữ các biến kết nối ở mục 2 trong môi trường, đặt `DB_NAME_TEST` và bỏ `DATABASE_URL`. Từ thư mục `frontend/`, chạy trong Bash
+
+```bash
+VITE_BACKEND_URL='' npm run build
+NODE_ENV=test RUN_MYSQL_INTEGRATION=1 npm run test:checkout
+```
+
+Bài kiểm thử đối chiếu tổng tiền từ giỏ hàng đến lịch sử đơn COD, kiểm tra hoàn kho và voucher khi hủy đơn, và xác nhận cả ba phương thức thanh toán đều từ chối giỏ đã thay đổi. Không có giao dịch qua cổng thanh toán thật.
 
 ---
 

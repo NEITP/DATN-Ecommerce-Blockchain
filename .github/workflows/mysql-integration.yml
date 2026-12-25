@@ -28,4 +28,8 @@ jobs:
       - name: Migrate, seed and test
         working-directory: backend
         run: npm ci && npx sequelize-cli db:migrate --env test && npx sequelize-cli db:seed:all --env test && npx sequelize-cli db:seed:all --env test && node --test tests/mysql.integration.test.js
-        
+      - name: Test storefront checkout against MySQL in Chrome
+        working-directory: frontend
+        env:
+          VITE_BACKEND_URL: ''
+        run: npm ci && NODE_ENV=production npm run build && npm run test:checkout
