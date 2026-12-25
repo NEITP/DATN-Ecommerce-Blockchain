@@ -183,3 +183,16 @@ export function calculateCartSubtotal(items = []) {
     if (!Array.isArray(items)) return 0;
     return items.reduce((total, item) => total + getEstimatedUnitPrice(item?.productDetail) * (Number(item?.quantity) || 0), 0);
 }
+
+
+export function calculateCheckoutEstimate(items = [], shippingFee = 0, voucher = null) {
+    const subtotal = calculateCartSubtotal(items);
+    const discountedSubtotal = calculateDiscountedPrice(subtotal, voucher);
+    const estimatedShipping = Math.max(0, Math.round(Number(shippingFee) || 0));
+    return {
+        subtotal,
+        discountAmount: Math.max(0, subtotal - discountedSubtotal),
+        shippingFee: estimatedShipping,
+        totalPrice: Math.max(0, discountedSubtotal + estimatedShipping),
+    };
+}
