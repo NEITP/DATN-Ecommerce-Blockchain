@@ -12,7 +12,7 @@ import VoucherModal from './VoucherModal';
 import { useNavigate } from 'react-router-dom';
 import AddressUsersModal from './AdressUserModal';
 import { toast } from 'react-toastify';
-import CommonUtils, { calculateDiscountedPrice, safeParseUser } from '../../utils/CommonUtils';
+import CommonUtils, { calculateDiscountedPrice, safeParserUser, getEstimatedUnitPrice, calculateCartSubtotal } from '../../utils/CommonUtils';
 
 const storeVoucherLogo = '/resources/img/storeVoucher.png';
 
@@ -51,17 +51,14 @@ function ShopCartPage() {
         }
     }, [dispatch]);
 
-    const subtotal = dataCart.reduce((sum, item) => {
-        const unitPrice = Number(item?.productDetail?.discountPrice) || 0;
-        const qty = Number(item?.quantity) || 0;
-        return sum + unitPrice * qty;
-    }, 0);
+    const subtotal = calculateCartSubtotal(dataCart);
 
     const discountedSubtotal =
         dataVoucher && dataVoucher.voucherData
             ? calculateDiscountedPrice(subtotal, dataVoucher)
             : subtotal;
-    const totalPayment = Math.max(0, discountedSubtotal + (Number(priceShip) || 0));
+    const estimatedShipping = Math.max(0, Math.round(Number(priceShip) || 0));
+    const totalPayment = Math.max(0, discountedSubtotal + estimatedShipping);
 
     const handleOpenAddressUserModal = async () => {
         if (user && user.id) {
@@ -134,7 +131,7 @@ function ShopCartPage() {
                                                 userId={user?.id}
                                                 productdetailsizeId={item.productdetailsizeData?.id}
                                                 name={name}
-                                                price={item.productDetail?.discountPrice || 0}
+                                                price={getEstimatedUnitPrice(item.productDetail)}
                                                 quantity={item.quantity}
                                                 image={item.productDetailImage?.[0]?.image}
                                             />
@@ -223,7 +220,7 @@ function ShopCartPage() {
 
             <VoucherModal
                 closeModalFromVoucherItem={() => setIsOpenModal(false)}
-                price={subtotal + (Number(priceShip) || 0)}
+                price={subtotal}
                 isOpenModal={isOpenModal}
                 closeModal={() => setIsOpenModal(false)}
                 id={user?.id}
