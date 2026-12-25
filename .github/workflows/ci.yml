@@ -37,3 +37,15 @@ jobs:
       - name: Build backend image
         run: docker build -f backend/Dockerfile -t backend-ci .
         
+      - name: Smoke test Compose backend
+        env:
+          MYSQL_ROOT_PASSWORD: ci-root-password
+          DB_PASSWORD: ci-db-password
+          JWT_SECRET: 9a7f4c2e6d8b1a9035e4c7f62b8a19d0c3e5f7a2b4d6e8c09123456789abcdef
+          BLOCKCHAIN_ENABLED: 'false'
+        run: |
+            docker stop ci-ganache
+            trap 'docker compose logs --no-color; docker compose down -v' EXIT
+            docker compose up -d --build --wait --wait-timeout 120 backend
+            curl --fail --silent --show-error http://127.0.0.1:8063/api/health
+            docker compose exec -T backend npx sequelize-cli db:migrate --env production
