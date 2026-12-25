@@ -26,7 +26,7 @@ function ShopCartPage() {
     const dataTypeShip = useSelector((state) => state.shopcart.dataTypeShip || {});
     const dataCart = useSelector((state) => state.shopcart.listCartItem || []);
     const dataVoucher = useSelector((state) => state.shopcart.dataVoucher || {});
-    const [priceShip, setPriceShip] = useState(0);
+    const priceShip = Number(dataTypeShip?.price) || 0;
 
     useEffect(() => {
         const userData = safeParseUser();
@@ -46,9 +46,6 @@ function ShopCartPage() {
         };
         fetchTypeShip();
 
-        if (dataTypeShip && dataTypeShip.price) {
-            setPriceShip(Number(dataTypeShip.price) || 0);
-        }
     }, [dispatch]);
 
     const subtotal = calculateCartSubtotal(dataCart);
@@ -96,7 +93,6 @@ function ShopCartPage() {
     };
 
     const handleOnChangeTypeShip = (item) => {
-        setPriceShip(Number(item.price) || 0);
         dispatch(ChooseTypeShipStart(item));
     };
 
