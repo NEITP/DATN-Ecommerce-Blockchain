@@ -25,9 +25,9 @@ jobs:
         env:
           TEST_RPC_URL: http://127.0.0.1:8545
         run: npm test
-      - name: Frontend build
+      - name: Frontend tests and build
         working-directory: frontend
-        run: npm ci && npm run build
+        run: npm ci && npm test && npm run build
       - name: Validate Compose configuration
         env:
           MYSQL_ROOT_PASSWORD: ci-root-password
