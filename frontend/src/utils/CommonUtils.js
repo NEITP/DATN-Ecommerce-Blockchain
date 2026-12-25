@@ -1,6 +1,6 @@
-import { PREFIX_CURRENCY, DEFAULT_AVATAR } from './constant';
+import { PREFIX_CURRENCY, DEFAULT_AVATAR } from './constant.js';
 
-const BACKEND_URL = (import.meta.env.VITE_BACKEND_URL || '').replace(/\/+$/, '');
+const BACKEND_URL = (import.meta.env?.VITE_BACKEND_URL || '').replace(/\/+$/, '');
 
 export function getAuthToken() {
     try {
