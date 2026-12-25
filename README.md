@@ -42,6 +42,7 @@ DATN-Ecommerce-Blockchain/
 ```bash
 # 1. Tạo file biến môi trường từ mẫu
 cp .env.example .env
+# Sửa .env: đặt SEED_ADMIN_EMAIL và SEED_ADMIN_PASSWORD (ít nhất 12 ký tự) trước khi khởi chạy.
 
 # 2. Khởi chạy toàn bộ 5 dịch vụ (MySQL, Ganache, Contract Deployer, Backend, Frontend)
 docker compose up --build -d
@@ -55,7 +56,7 @@ Sau khi khởi động thành công:
 - **Storefront & Admin UI:** `http://localhost:5000` (Admin tại `http://localhost:5000/admin`)
 - **Backend API & Healthcheck:** `http://localhost:8063/api/health`
 - **Local Blockchain (Ganache RPC):** `http://127.0.0.1:7545`
-- **Tài khoản Admin mặc định (từ `.env`):** `admin@datn.local` / `Admin@123456`
+- **Tài khoản Admin:** đặt `SEED_ADMIN_EMAIL` và `SEED_ADMIN_PASSWORD` (ít nhất 12 ký tự) trước khi seed; không có mật khẩu mặc định. `SEED_CHAT_ADMIN_EMAIL` tùy chọn, dùng cùng mật khẩu.
 
 ---
 
