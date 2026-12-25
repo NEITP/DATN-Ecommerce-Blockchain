@@ -1,44 +1,51 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useStorefront } from '../../context/StorefrontContext';
 import CommonUtils, { resolveImageUrl } from '../../utils/CommonUtils';
-import './ItemProduct.scss';
+import { priceOf, productLink } from '../../utils/catalog';
 
-function ItemProduct(props) {
+export function FavoriteButton({ product }) {
+    const { user, wishlist, change } = useStorefront();
+    const navigate = useNavigate();
+    const saved = wishlist.includes(Number(product.id));
+    const label = saved ? 'Bỏ yêu thích' : 'Thêm vào yêu thích';
     return (
-        <div className={props.type}>
-            <div style={{ cursor: 'pointer' }} className="single-product">
-                <Link to={`/detail-product/${props.id}`} className="d-block text-decoration-none">
-                    <div style={{ width: props.width, height: props.height }} className="product-img">
-                        <img
-                            className="img-fluid w-100 h-100"
-                            style={{ objectFit: 'cover' }}
-                            src={resolveImageUrl(props.img)}
-                            alt={props.name}
-                        />
-                        <div className="p_icon">
-                            <span>
-                                <i className="ti-eye" />
-                            </span>
-                            <span>
-                                <i className="ti-shopping-cart" />
-                            </span>
-                        </div>
-                    </div>
-                    <div style={{ width: props.width, minHeight: '99px' }} className="product-btm">
-                        <div className="d-block">
-                            <h4>{props.name}</h4>
-                        </div>
-                        <div className="mt-3">
-                            <span className="mr-4">
-                                {CommonUtils.formatter.format(props.discountPrice || 0)}
-                            </span>
-                            <del>{CommonUtils.formatter.format(props.price || 0)}</del>
-                        </div>
-                    </div>
-                </Link>
-            </div>
-        </div>
+        <button type="button" className="es-heart" aria-pressed={saved}
+            aria-label={label + ' ' + product.name} title={user ? label : 'Đăng nhập để lưu sản phẩm'}
+            onClick={() => user ? change('wishlist', product.id) : navigate('/login')}>
+            <i className={(saved ? 'fa-solid' : 'fa-regular') + ' fa-heart'} aria-hidden="true" />
+        </button>
     );
 }
 
-export default ItemProduct;
+export function Price({ variant }) {
+    const price = priceOf(variant);
+    return <span className="es-price">
+        {CommonUtils.formatter.format(price)}
+        {price < variant?.originalPrice && <del>{CommonUtils.formatter.format(variant.originalPrice)}</del>}
+    </span>;
+}
+
+export function ProductImage({ src, alt = '' }) {
+    const url = resolveImageUrl(src);
+    return url ? <img loading="lazy" src={url} alt={alt} /> : <span className="es-no-image">Chưa có ảnh</span>;
+}
+
+export default function ItemProduct({ product }) {
+    const variant = product.variant || product.productDetail?.[0];
+    const discount = Math.round((1 - priceOf(variant) / variant?.originalPrice) * 100);
+    return (
+        <article className="es-item">
+            <Link to={productLink(product)}>
+                <div className="es-item-photo">
+                    <ProductImage src={variant?.productImage?.[0]?.image} />
+                    {discount > 0 && <span className="es-sale">−{discount}%</span>}
+                </div>
+                <small>{product.brandData?.value || product.categoryData?.value}</small>
+                <h3>{product.name}</h3>
+                {variant ? <Price variant={variant} /> : 'Tạm hết hàng'}
+            </Link>
+            <FavoriteButton product={product} />
+        </article>
+    );
+}

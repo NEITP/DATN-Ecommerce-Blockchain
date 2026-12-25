@@ -1,96 +1,58 @@
-import React, { useState, useEffect } from 'react';
-import Slider from 'react-slick';
-import 'slick-carousel/slick/slick.css';
-import 'slick-carousel/slick/slick-theme.css';
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import HomeBanner from '../../component/HomeFeature/HomeBanner';
-import MainFeature from '../../component/HomeFeature/MainFeature';
 import ProductFeature from '../../component/HomeFeature/ProductFeature';
-import NewProductFeature from '../../component/HomeFeature/NewProductFeature';
-import HomeBlog from '../../component/HomeFeature/HomeBlog';
-import {
-    getAllBanner,
-    getProductFeatureService,
-    getProductNewService,
-    getNewBlog,
-    getProductRecommendService,
-} from '../../services/userService';
-import { safeParseUser } from '../../utils/CommonUtils';
+import { getAllBanner, getProductFeatureService, getProductNewService, getNewBlog, getProductRecommendService } from '../../services/userService';
+import { resolveImageUrl } from '../../utils/CommonUtils';
+import { useStorefront } from '../../context/StorefrontContext';
+import { collectionProducts } from '../../utils/collections';
 
-function HomePage() {
-    const [dataProductFeature, setDataProductFeature] = useState([]);
-    const [dataNewProductFeature, setNewProductFeature] = useState([]);
-    const [dataNewBlog, setDataNewBlog] = useState([]);
-    const [dataBanner, setDataBanner] = useState([]);
-    const [dataProductRecommend, setDataProductRecommend] = useState([]);
-
-    const settings = {
-        dots: false,
-        infinite: dataBanner.length > 1,
-        speed: 500,
-        slidesToShow: 1,
-        slidesToScroll: 1,
-        autoplaySpeed: 3500,
-        autoplay: dataBanner.length > 1,
-        cssEase: 'linear',
-    };
-
+export default function HomePage() {
+    const { user, recent, catalog, loadCatalog } = useStorefront();
+    const [data, setData] = useState(null);
+    const [retry, setRetry] = useState(0);
     useEffect(() => {
-        let isMounted = true;
-        const userData = safeParseUser();
-
-        const loadAll = async () => {
-            const requests = [
-                getNewBlog(3),
-                getAllBanner({ limit: 6, offset: 0, keyword: '' }),
-                getProductFeatureService(6),
-                getProductNewService(8),
-                userData?.id
-                    ? getProductRecommendService({ limit: 20, userId: userData.id })
-                    : Promise.resolve(null),
-            ];
-            const [blogRes, bannerRes, featureRes, newRes, recRes] = await Promise.all(requests);
-            if (!isMounted) return;
-            if (blogRes?.errCode === 0) setDataNewBlog(blogRes.data || []);
-            if (bannerRes?.errCode === 0) setDataBanner(bannerRes.data || []);
-            if (featureRes?.errCode === 0) setDataProductFeature(featureRes.data || []);
-            if (newRes?.errCode === 0) setNewProductFeature(newRes.data || []);
-            if (recRes?.errCode === 0) setDataProductRecommend(recRes.data || []);
-        };
-
-        loadAll();
+        let live = true;
         window.scrollTo(0, 0);
-        return () => {
-            isMounted = false;
-        };
-    }, []);
+        Promise.all([
+            getNewBlog(3), getAllBanner({ limit: 6, offset: 0 }),
+            getProductFeatureService(8), getProductNewService(8),
+            user ? getProductRecommendService({ limit: 12, userId: user.id }) : null,
+        ]).then(responses => {
+            if (!live) return;
+            const [blogs, banners, featured, latest, picks] = responses.map(res =>
+                res?.errCode === 0 && Array.isArray(res.data) ? res.data : []);
+            setData({ blogs, banners, featured, latest, picks, error: responses[3]?.errCode !== 0 });
+        });
+        return () => { live = false; };
+    }, [user, retry]);
+    useEffect(() => { if (recent.length) loadCatalog(); }, [loadCatalog, recent.length]);
 
-    return (
-        <div>
-            {dataBanner.length > 0 && (
-                <Slider {...settings}>
-                    {dataBanner.map((item, index) => (
-                        <HomeBanner image={item.image} name={item.name} key={item.id || index} />
-                    ))}
-                </Slider>
-            )}
-
-            <MainFeature />
-
-            {dataProductRecommend.length > 0 && (
-                <ProductFeature title="Gợi ý sản phẩm" data={dataProductRecommend} />
-            )}
-
-            <ProductFeature title="Sản phẩm đặc trưng" data={dataProductFeature} />
-
-            <NewProductFeature
-                title="Sản phẩm mới"
-                description="Những sản phẩm vừa ra mắt mới lạ cuốn hút người xem"
-                data={dataNewProductFeature}
-            />
-
-            <HomeBlog data={dataNewBlog} />
-        </div>
-    );
+    return <main className="es-home">
+        <HomeBanner banners={data?.banners || []} />
+        <nav className="es-categories es-width" aria-label="Mua theo danh mục">
+            {Object.entries({ AO: 'Áo', QUAN: 'Quần', GIAY: 'Giày dép', PHUKIEN: 'Phụ kiện' }).map(([code, label]) =>
+                <Link key={code} to={'/shop?category=' + code}>{label} <i className="ti-arrow-top-right" /></Link>)}
+        </nav>
+        {!data ? <p className="es-empty" role="status">Đang tải sản phẩm…</p> :
+            data.error ? <div className="es-empty" role="alert">
+                <p>Chưa thể tải bộ sưu tập.</p>
+                <button type="button" className="es-primary" onClick={() => { setData(null); setRetry(retry + 1); }}>Tải lại</button>
+            </div> : !data.latest.length && !data.featured.length && <p className="es-empty">Bộ sưu tập đang được cập nhật.</p>}
+        <ProductFeature title="Gợi ý cho bạn" data={data?.picks} />
+        <ProductFeature title="Mới về" to="/shop" data={data?.latest} />
+        <ProductFeature title="Được quan tâm" to="/shop?sort=popular" data={data?.featured} />
+        <ProductFeature title="Đã xem gần đây" to="/recently-viewed" data={collectionProducts(catalog || [], recent)} />
+        {data?.blogs.length > 0 && <section className="es-width es-feature">
+            <div className="es-section-title">
+                <h2>Chuyện phong cách</h2><Link to="/blog">Đọc thêm <i className="ti-arrow-right" /></Link>
+            </div>
+            <div className="es-stories">
+                {data.blogs.map(blog => <Link to={'/blog-detail/' + blog.id} key={blog.id}>
+                    {blog.image && <img loading="lazy" src={resolveImageUrl(blog.image)} alt="" />}
+                    <h3>{blog.title}</h3>
+                </Link>)}
+            </div>
+        </section>}
+    </main>;
 }
-
-export default HomePage;

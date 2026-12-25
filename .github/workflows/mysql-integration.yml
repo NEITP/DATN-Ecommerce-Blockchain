@@ -27,7 +27,7 @@ jobs:
         run: for i in $(seq 1 60); do docker exec ci-mysql mysql -h 127.0.0.1 -uroot -pci_test_password ecom_test -e 'SELECT 1' >/dev/null 2>&1 && exit 0; sleep 2; done; exit 1
       - name: Migrate, seed and test
         working-directory: backend
-        run: npm ci && npx sequelize-cli db:migrate --env test && npx sequelize-cli db:seed:all --env test && npx sequelize-cli db:seed:all --env test && node --test tests/mysql.integration.test.js tests/expiry.integration.test.js
+        run: npm ci && npx sequelize-cli db:migrate --env test && npx sequelize-cli db:seed:all --env test && npx sequelize-cli db:seed:all --env test && node --test tests/mysql.integration.test.js tests/expiry.integration.test.js tests/shopping-experience.integration.test.js
       - name: Start isolated blockchain
         working-directory: blockchain
         run: |
@@ -48,4 +48,4 @@ jobs:
         working-directory: frontend
         env:
           VITE_BACKEND_URL: ''
-        run: npm ci && NODE_ENV=production npm run build && npm run test:checkout
+        run: npm ci && NODE_ENV=production npm run build && npm run test:checkout && node --test e2e/storefront.mjs

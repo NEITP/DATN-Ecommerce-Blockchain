@@ -1,55 +1,25 @@
-import React from 'react';
-import Slider from 'react-slick';
-import 'slick-carousel/slick/slick.css';
-import 'slick-carousel/slick/slick-theme.css';
+import React, { useRef } from 'react';
+import { Link } from 'react-router-dom';
 import ItemProduct from '../Product/ItemProduct';
-import HeaderContent from '../Content/HeaderContent';
-import './ProductFeature.scss';
 
-function ProductFeature({ title, data = [] }) {
-    const items = Array.isArray(data) ? data : [];
-    const settings = {
-        dots: false,
-        infinite: items.length > 4,
-        speed: 500,
-        slidesToShow: Math.min(4, Math.max(1, items.length)),
-        slidesToScroll: 1,
-        responsive: [
-            { breakpoint: 992, settings: { slidesToShow: Math.min(2, Math.max(1, items.length)) } },
-            { breakpoint: 576, settings: { slidesToShow: 1 } },
-        ],
-    };
-
-    if (items.length === 0) return null;
-
-    return (
-        <section className="feature_product_area section_gap_bottom_custom">
-            <div className="container">
-                <HeaderContent mainContent={title} infoContent="Bạn sẽ không thất vọng khi lựa chọn" />
-                <div className="row box-productFeature">
-                    <Slider {...settings}>
-                        {items.map((item, index) => {
-                            const detail = item.productDetail?.[0];
-                            const img = detail?.productImage?.[0]?.image;
-                            return (
-                                <ItemProduct
-                                    id={item.id}
-                                    key={item.id || index}
-                                    width="100%"
-                                    height="320px"
-                                    type="px-2"
-                                    name={item.name}
-                                    img={img}
-                                    price={detail?.originalPrice || 0}
-                                    discountPrice={detail?.discountPrice || 0}
-                                />
-                            );
-                        })}
-                    </Slider>
-                </div>
-            </div>
-        </section>
-    );
+export default function ProductFeature({ title, data = [], to }) {
+    const rail = useRef(null);
+    if (!data.length) return null;
+    function move(direction) {
+        const node = rail.current;
+        node.scrollBy({ left: direction * node.clientWidth, behavior: 'smooth' });
+    }
+    return <section className="es-width es-feature">
+        <div className="es-section-title">
+            <h2>{title}</h2>
+            {to && <Link to={to}>Xem tất cả <i className="ti-arrow-right" /></Link>}
+            {data.length > 2 && <div className={'es-controls' + (data.length <= 4 ? ' es-mobile' : '')}>
+                <button type="button" aria-label="Sản phẩm trước" onClick={() => move(-1)}><i className="ti-angle-left" /></button>
+                <button type="button" aria-label="Sản phẩm tiếp theo" onClick={() => move(1)}><i className="ti-angle-right" /></button>
+            </div>}
+        </div>
+        <div ref={rail} className="es-rail">
+            {data.map(product => <ItemProduct key={product.id} product={product} />)}
+        </div>
+    </section>;
 }
-
-export default ProductFeature;

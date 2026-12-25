@@ -1,74 +1,23 @@
 import React from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { clearAuthStorage } from '../../utils/CommonUtils';
 import { USER_ROLE } from '../../utils/constant';
-import './Header.scss';
 
-const TopMenu = ({ user }) => {
-    const handleLogout = () => {
-        clearAuthStorage();
-        window.location.href = '/login';
-    };
-
-    const name =
-        user && user.id
-            ? `${user.firstName ? user.firstName : ''} ${user.lastName || ''}`.trim() || user.email
-            : '';
-
-    const isAdminOrStaff = user && (user.roleId === USER_ROLE.ADMIN || user.roleId === USER_ROLE.STAFF);
-    const isShipper = user && user.roleId === USER_ROLE.SHIPPER;
-
-    return (
-        <div className="top_menu">
-            <div className="container">
-                <div className="row">
-                    <div className="col-lg-7">
-                        <div className="float-left">
-                            <p>Hotline: 1900 6868</p>
-                            <p>Email: support@eisershop.vn</p>
-                        </div>
-                    </div>
-                    <div className="col-lg-5">
-                        <div className="float-right">
-                            <ul className="right_side">
-                                {isAdminOrStaff && (
-                                    <li>
-                                        <Link to="/admin">Quản trị</Link>
-                                    </li>
-                                )}
-                                {isShipper && (
-                                    <li>
-                                        <Link to="/shipper">Giao hàng</Link>
-                                    </li>
-                                )}
-                                <li>
-                                    {user && user.id ? (
-                                        <NavLink end to={`/user/detail/${user.id}`}>
-                                            {name}
-                                        </NavLink>
-                                    ) : (
-                                        <Link to="/login">Đăng nhập</Link>
-                                    )}
-                                </li>
-                                <li style={{ cursor: 'pointer' }}>
-                                    {user && user.id ? (
-                                        <a href="#logout" onClick={(e) => { e.preventDefault(); handleLogout(); }}>
-                                            Đăng xuất
-                                        </a>
-                                    ) : (
-                                        <Link to="/login">Đăng ký</Link>
-                                    )}
-                                </li>
-                                <li>
-                                    <span>VI</span>
-                                </li>
-                            </ul>
-                        </div>
-                    </div>
-                </div>
+export default function TopMenu({ user }) {
+    const isStaff = [USER_ROLE.ADMIN, USER_ROLE.STAFF].includes(user?.roleId);
+    return <div className="es-strip">
+        <div className="es-width">
+            <div><a href="tel:19006868"><i className="ti-headphone-alt" /> 1900 6868</a>
+                <a className="es-desktop" href="mailto:support@eisershop.vn">support@eisershop.vn</a></div>
+            <div>
+                {isStaff && <Link to="/admin">Quản trị</Link>}
+                {user?.roleId === USER_ROLE.SHIPPER && <Link to="/shipper">Giao hàng</Link>}
+                {user ? <>
+                    <Link className="es-desktop" to={'/user/order/' + user.id}>Đơn hàng của tôi</Link>
+                    <Link className="es-name" to={'/user/detail/' + user.id}>{user.firstName || user.email || 'Tài khoản'}</Link>
+                    <button type="button" onClick={() => { clearAuthStorage(); window.location.href = '/login'; }}>Đăng xuất</button>
+                </> : <><Link to="/login">Đăng nhập</Link><Link to="/login">Đăng ký</Link></>}
             </div>
         </div>
-    );
-};
-
-export default TopMenu;
+    </div>;
+}

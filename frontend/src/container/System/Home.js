@@ -17,6 +17,8 @@ import { Line, Bar, Pie } from 'react-chartjs-2';
 import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
 import moment from 'moment';
+import { safeParseUser } from '../../utils/CommonUtils';
+import { USER_ROLE } from '../../utils/constant';
 import {
     getCountCardStatistic,
     getCountStatusOrder,
@@ -38,7 +40,7 @@ ChartJS.register(
 );
 
 const Home = () => {
-    const [countCard, setCountCard] = useState({});
+    const [countCard, setCountCard] = useState(null);
     const [countStatusOrder, setCountStatusOrder] = useState({});
     const [statisticOrderByMonth, setStatisticOrderByMonth] = useState({});
     const [statisticOrderByDay, setStatisticOrderByDay] = useState({});
@@ -105,7 +107,7 @@ const Home = () => {
             {
                 label: 'Đơn hàng',
                 data: countStatusOrder.arrayValue || [],
-                backgroundColor: ['#0d6efd', '#198754', '#ffc107', '#dc3545', '#6f42c1', '#20c997'],
+                backgroundColor: ['#154838', '#278568', '#e59a59', '#ad4f39', '#7b8166', '#95c5ae'],
                 borderWidth: 1,
             },
         ],
@@ -117,8 +119,8 @@ const Home = () => {
             {
                 label: 'Doanh thu theo tháng (VNĐ)',
                 data: statisticOrderByMonth.arrayMonthValue || [],
-                borderColor: '#198754',
-                backgroundColor: 'rgba(25, 135, 84, 0.2)',
+                borderColor: '#167456',
+                backgroundColor: 'rgba(40, 136, 104, 0.13)',
                 fill: true,
                 tension: 0.3,
             },
@@ -131,80 +133,37 @@ const Home = () => {
             {
                 label: 'Doanh thu theo ngày (VNĐ)',
                 data: statisticOrderByDay.arrayDayValue || [],
-                backgroundColor: 'rgba(13, 110, 253, 0.65)',
+                backgroundColor: '#258166',
             },
         ],
     };
 
+    const cards = [
+        ['Đơn hàng', 'countOrder', 'bag-shopping', 'list-order'],
+        ['Sản phẩm', 'countProduct', 'shirt', 'list-product'],
+        ['Đánh giá', 'countReview', 'star', 'list-product'],
+        ['Thành viên', 'countUser', 'users', safeParseUser()?.roleId === USER_ROLE.ADMIN ? 'list-user' : null],
+    ];
     return (
-        <div className="container-fluid px-4">
-            <h1 className="mt-4">Thống kê tổng quan</h1>
-            <ol className="breadcrumb mb-4">
-                <li className="breadcrumb-item active">Trang thống kê quản trị</li>
-            </ol>
-
-            <div className="row">
-                <div className="col-xl-3 col-md-6">
-                    <div className="card bg-primary text-white mb-4">
-                        <div className="card-body">Tổng số đơn hàng ({countCard.countOrder || 0})</div>
-                        <div className="card-footer d-flex align-items-center justify-content-between">
-                            <Link className="small text-white stretched-link" to="/admin/list-order">
-                                Chi tiết
-                            </Link>
-                            <div className="small text-white">
-                                <i className="fas fa-angle-right" />
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div className="col-xl-3 col-md-6">
-                    <div className="card bg-warning text-white mb-4">
-                        <div className="card-body">Đánh giá ({countCard.countReview || 0})</div>
-                        <div className="card-footer d-flex align-items-center justify-content-between">
-                            <Link className="small text-white stretched-link" to="/admin/list-product">
-                                Chi tiết
-                            </Link>
-                            <div className="small text-white">
-                                <i className="fas fa-angle-right" />
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div className="col-xl-3 col-md-6">
-                    <div className="card bg-success text-white mb-4">
-                        <div className="card-body">Sản phẩm ({countCard.countProduct || 0})</div>
-                        <div className="card-footer d-flex align-items-center justify-content-between">
-                            <Link className="small text-white stretched-link" to="/admin/list-product">
-                                Chi tiết
-                            </Link>
-                            <div className="small text-white">
-                                <i className="fas fa-angle-right" />
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div className="col-xl-3 col-md-6">
-                    <div className="card bg-danger text-white mb-4">
-                        <div className="card-body">Thành viên ({countCard.countUser || 0})</div>
-                        <div className="card-footer d-flex align-items-center justify-content-between">
-                            <Link className="small text-white stretched-link" to="/admin/list-user">
-                                Chi tiết
-                            </Link>
-                            <div className="small text-white">
-                                <i className="fas fa-angle-right" />
-                            </div>
-                        </div>
-                    </div>
-                </div>
+        <div className="container-fluid px-4 ea-dashboard">
+            <div className="ea-heading">
+                <h1>Tổng quan</h1>
+                <Link className="btn btn-primary" to="/admin/add-product"><i className="ti-plus me-2" />Thêm sản phẩm</Link>
             </div>
-
+            <div className="ea-metrics">
+                {cards.map(([title, field, icon, to]) => {
+                    const content = <><i className={'fas fa-' + icon} /><span>{title}</span>
+                        <strong>{countCard?.[field]?.toLocaleString('vi-VN') ?? '—'}</strong></>;
+                    return to ? <Link key={field} to={'/admin/' + to}>{content}</Link> : <div key={field}>{content}</div>;
+                })}
+            </div>
             <div className="row">
-                <div className="col-lg-8 mb-4">
+                <div className="col-xl-8 mb-4">
                     <div className="card h-100">
                         <div className="card-header d-flex justify-content-between align-items-center">
                             <span>
                                 <i className="fas fa-chart-area me-1" />
-                                Biểu đồ doanh thu theo tháng ({moment(year).format('YYYY')})
+                                Doanh thu theo tháng ({moment(year).format('YYYY')})
                             </span>
                             <DatePicker
                                 selected={year}
@@ -224,7 +183,7 @@ const Home = () => {
                     </div>
                 </div>
 
-                <div className="col-lg-4 mb-4">
+                <div className="col-xl-4 mb-4">
                     <div className="card h-100">
                         <div className="card-header">
                             <i className="fas fa-chart-pie me-1" />
@@ -279,7 +238,18 @@ const Home = () => {
                                     Lọc
                                 </button>
                             </div>
-                            <Pie data={pieData} options={{ responsive: true }} />
+                            <Pie
+                                data={pieData}
+                                options={{
+                                    responsive: true,
+                                    plugins: {
+                                        legend: {
+                                            position: 'bottom',
+                                            labels: { padding: 14, boxWidth: 14 },
+                                        },
+                                    },
+                                }}
+                            />
                         </div>
                     </div>
                 </div>

@@ -1,54 +1,37 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { safeParseUser } from '../../utils/CommonUtils';
 
-function Footer() {
-    return (
-        <footer className="footer-area section_gap">
-            <div className="container">
-                <div className="row">
-                    <div className="col-lg-3 col-md-6 single-footer-widget">
-                        <h4>Eiser Shop</h4>
-                        <p style={{ color: '#9ca3af', fontSize: '14px', lineHeight: 1.7 }}>
-                            Hệ thống thương mại điện tử thời trang hiện đại tích hợp công nghệ kiểm toán
-                            dữ liệu minh bạch trên Blockchain.
-                        </p>
-                    </div>
-                    <div className="col-lg-3 col-md-6 single-footer-widget">
-                        <h4>Mua sắm</h4>
-                        <ul>
-                            <li><Link to="/shop">Tất cả sản phẩm</Link></li>
-                            <li><Link to="/voucher">Kho mã giảm giá</Link></li>
-                            <li><Link to="/shopcart">Giỏ hàng của bạn</Link></li>
-                            <li><Link to="/blog">Tin tức thời trang</Link></li>
-                        </ul>
-                    </div>
-                    <div className="col-lg-3 col-md-6 single-footer-widget">
-                        <h4>Hỗ trợ khách hàng</h4>
-                        <ul>
-                            <li><Link to="/about">Giới thiệu cửa hàng</Link></li>
-                            <li><Link to="/user/messenger">Chat trực tuyến</Link></li>
-                            <li><Link to="/login">Tài khoản &amp; Đơn hàng</Link></li>
-                            <li><Link to="/about">Chính sách đổi trả</Link></li>
-                        </ul>
-                    </div>
-                    <div className="col-lg-3 col-md-6 single-footer-widget">
-                        <h4>Liên hệ</h4>
-                        <ul>
-                            <li><span>Hotline: 1900 6868</span></li>
-                            <li><span>Email: support@eisershop.vn</span></li>
-                            <li><span>Thanh toán: COD, VNPay, PayPal</span></li>
-                            <li><span>Kiểm toán: Blockchain SHA-256</span></li>
-                        </ul>
-                    </div>
+export default function Footer() {
+    const user = safeParseUser();
+    return <footer className="es-footer">
+        <div className="es-width">
+            <div className="es-footer-grid">
+                <div>
+                    <Link to="/" className="es-logo">Eiser<span>.</span></Link>
+                    <a href="tel:19006868">1900 6868</a>
+                    <a href="mailto:support@eisershop.vn">support@eisershop.vn</a>
                 </div>
-                <div className="footer-bottom row align-items-center mt-4 pt-3 border-top border-secondary">
-                    <p className="footer-text m-0 col-lg-8 col-md-12">
-                        &copy; {new Date().getFullYear()} Eiser Shop — DATN E-Commerce Blockchain. Bảo lưu mọi quyền.
-                    </p>
+                <div>
+                    <h3>Mua sắm</h3>
+                    <Link to="/shop">Tất cả sản phẩm</Link>
+                    <Link to="/voucher">Kho mã giảm giá</Link>
+                    <Link to="/blog">Tin tức thời trang</Link>
+                </div>
+                <div>
+                    <h3>Cá nhân</h3>
+                    <Link to="/wishlist">Yêu thích</Link>
+                    <Link to="/recently-viewed">Đã xem gần đây</Link>
+                    <Link to="/shopcart">Giỏ hàng</Link>
+                </div>
+                <div>
+                    <h3>Hỗ trợ</h3>
+                    <Link to="/about">Về Eiser</Link>
+                    <Link to={user ? '/user/order/' + user.id : '/login'}>Theo dõi đơn hàng</Link>
+                    <Link to="/user/messenger">Trò chuyện với Eiser</Link>
                 </div>
             </div>
-        </footer>
-    );
+            <small>© {new Date().getFullYear()} Eiser Shop</small>
+        </div>
+    </footer>;
 }
-
-export default Footer;

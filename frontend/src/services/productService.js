@@ -142,7 +142,7 @@ export const getProductShopcartService = (data = {}) => {
 
 export const getProductRecommendService = (data = {}) => {
     return axios.get('/api/get-product-recommend', {
-        params: { userId: data.userId, limit: data.limit },
+        params: { userId: data.userId, limit: data.limit, productId: data.productId },
     });
 };
 

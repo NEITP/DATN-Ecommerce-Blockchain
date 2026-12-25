@@ -1,0 +1,179 @@
+@use 'shop';
+@use 'editorial';
+
+$forest: #123e32;
+$accent: #137158;
+$muted: #596962;
+$paper: #f7f6f0;
+$line: #dce2db;
+$serif: Cambria, 'Times New Roman', serif;
+
+// The legacy templates also load Bootstrap overrides globally. Keep new rules local.
+:where(.es-home, .es-shop, .es-detail, .es-header, .es-strip, .es-footer, .es-collection, .es-empty) {
+    color: $forest;
+    font: 400 15px/1.5 'Segoe UI', Arial, sans-serif;
+    overflow-wrap: anywhere;
+
+    a { color: inherit; }
+    a:hover { color: $accent; }
+    button { padding: 0; background: transparent; color: inherit; border: 0; }
+    button:disabled { opacity: .48; cursor: not-allowed; }
+    :is(a, button, input, select):focus-visible { outline: 3px solid #dc8946; outline-offset: 3px; }
+    h1, h2 { font: 400 clamp(36px, 4vw, 54px)/1.17 $serif; letter-spacing: -.02em; color: $forest; margin: 0; }
+    input, select { font: inherit; color: inherit; }
+    :is(input, select)::placeholder { color: $muted; }
+}
+.es-width { width: min(90%, 1280px); margin-inline: auto; }
+.es-empty { min-height: 36vh; padding: 70px 16px; text-align: center; }
+.es-primary {
+    display: inline-flex; align-items: center; justify-content: center; gap: 24px;
+    padding: 14px 26px; font-size: 15px; font-weight: 600; color: white;
+    background: $forest; border: 0; border-radius: 4px; transition: background .2s;
+    &:not(:disabled):hover { background: $accent; color: white; }
+}
+.es-logo {
+    display: inline-block; color: $forest; font: bold 44px/.95 $serif; letter-spacing: -.075em;
+    padding-right: 4px; padding-bottom: 5px;
+    span { color: #d77e42; }
+}
+.es-strip {
+    color: white; background: $forest; font-size: 12px;
+    .es-width { min-height: 35px; justify-content: space-between; }
+    div { display: flex; align-items: center; gap: 22px; }
+    i { vertical-align: middle; margin-right: 5px; }
+    a:hover, button:hover { color: #ffe0b7; }
+    .es-name { max-width: 145px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+.es-header {
+    background: white; position: sticky; top: 0; z-index: 100; border-bottom: 1px solid #112a1c14;
+    .es-navigation { min-height: 82px; display: flex; align-items: center; gap: clamp(24px, 3vw, 50px); }
+    nav { display: flex; gap: clamp(18px, 2.3vw, 37px); margin-right: auto; }
+    nav a { position: relative; font-weight: 500; padding-block: 9px; white-space: nowrap; }
+    nav a.active::after {
+        content: ''; position: absolute; background: #c57239; height: 2px; left: 0; right: 0; bottom: 0;
+    }
+}
+.es-tools {
+    display: flex; gap: 7px;
+    a { display: grid; place-items: center; width: 38px; height: 42px; position: relative; font-size: 20px; }
+    span {
+        position: absolute; top: 0; right: -3px; min-width: 18px; padding-inline: 4px; border-radius: 20px;
+        text-align: center; background: $accent; color: white; font: 600 11px/18px 'Segoe UI', sans-serif;
+    }
+}
+.es-quick, .es-shop-search {
+    background: #f3f5f1; border-radius: 4px; display: flex; align-items: center; gap: 11px; position: relative;
+    padding: 0 14px; min-height: 42px; min-width: 0;
+    input { border: 0; background: transparent; width: 100%; min-width: 0; padding-block: 9px; font-size: 14px; }
+    input:focus-visible { outline: none; }
+    &:focus-within { box-shadow: 0 0 0 2px $accent; }
+}
+.es-quick { width: clamp(175px, 17vw, 245px); }
+.es-suggestions {
+    position: absolute; top: calc(100% + 8px); right: 0; width: 390px; max-width: 90vw; max-height: 60vh;
+    overflow-y: auto; background: #fff; border: 1px solid $line; box-shadow: 0 18px 36px #16382820; z-index: 5;
+    [role=status] { padding: 12px 18px; color: $muted; font-size: 13px; }
+    a { display: flex; align-items: center; padding: 10px 18px; border-top: 1px solid $line; gap: 12px; font-weight: 600; }
+    a:hover, a:focus { background: $paper; }
+    img { width: 55px; height: 60px; object-fit: cover; }
+    .es-price { display: flex; font-size: 13px; }
+}
+.es-footer {
+    background: #10372d; padding: 55px 0 20px; color: #dce6de; font-size: 14px;
+    .es-footer-grid {
+        display: grid; grid-template-columns: 1.35fr repeat(3, 1fr); gap: 32px;
+        > div { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+    }
+    h3 { color: white; font: 600 15px/1.4 'Segoe UI', sans-serif; margin-block: 6px 10px; }
+    .es-logo { color: white; margin-bottom: 6px; }
+    a:hover { color: #ffe0b7; }
+    small { display: block; border-top: 1px solid #ffffff30; padding-top: 15px; margin-top: 40px; }
+}
+
+.es-grid, .es-rail { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 34px 22px; }
+.es-rail {
+    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: calc((100% - 66px) / 4);
+    overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 6px;
+    .es-item { scroll-snap-align: start; }
+    a:focus-visible { outline-offset: -4px; }
+}
+.es-item {
+    position: relative; min-width: 0;
+    a { display: block; }
+    .es-item-photo {
+        position: relative; display: grid; place-items: center; overflow: hidden; aspect-ratio: 1/1.1;
+        margin-bottom: 14px; background: #eff1f0;
+    }
+    img { width: 100%; height: 100%; position: absolute; object-fit: cover; transition: transform .4s; }
+    a:hover img { transform: scale(1.045); }
+    small { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .14em; color: $muted; }
+    h3 { font: 600 16px/1.45 'Segoe UI', sans-serif; color: inherit; margin: 4px 0 6px; }
+    .es-heart { position: absolute; top: 12px; right: 12px; }
+}
+.es-sale {
+    position: absolute; top: 14px; left: 12px; color: white; background: #aa4d20;
+    font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 2px;
+}
+.es-heart {
+    display: grid; place-items: center; background: white; border-radius: 50%; width: 40px; height: 40px;
+    font-size: 18px; transition: color .2s;
+    &[aria-pressed=true], &:hover { color: #b24623; }
+}
+.es-price {
+    display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px;
+    color: $accent; font-weight: 600;
+    del { font: 400 .88em 'Segoe UI', sans-serif; color: #626c64; }
+}
+.es-controls {
+    display: flex; align-items: center; gap: 10px;
+    button { border: 1px solid #b8c7bf; border-radius: 50%; display: grid; place-items: center; width: 40px; height: 40px; }
+    button:not(:disabled):hover { color: white; background: $forest; border-color: $forest; }
+}
+.es-tabs {
+    display: flex; align-items: center; gap: clamp(24px, 4vw, 55px); border-bottom: 1px solid $line; margin: 36px 0 24px;
+    button, a { font-weight: 600; padding: 14px 0; border-bottom: 2px solid transparent; }
+    button[aria-pressed=true], a.active { color: $accent; border-color: $accent; }
+}
+.es-collection { padding: 54px 0 90px; }
+.es-collection > p { margin: 0 0 30px; color: $muted; }
+
+@media (min-width: 992px) {
+    .es-menu, .es-mobile { display: none !important; }
+}
+@media (max-width: 991px) {
+    .es-desktop { display: none !important; }
+    .es-header {
+        .es-navigation { gap: 10px; min-height: 68px; flex-wrap: wrap; padding-block: 12px; }
+        .es-logo { margin-right: auto; font-size: 38px; }
+        nav {
+            position: absolute; left: 0; right: 0; top: 100%; background: white; padding: 12px 5% 24px;
+            display: none; flex-direction: column; gap: 0; border-bottom: 1px solid $line;
+            z-index: 6; max-height: 70vh; overflow: auto; box-shadow: 0 15px 18px #123e3210;
+        }
+        nav.is-open { display: flex; }
+        nav a { padding-block: 11px; align-self: flex-start; }
+    }
+    .es-menu { font-size: 21px; width: 34px; height: 42px; text-align: left; }
+    .es-quick { flex: 1; max-width: 270px; }
+    .es-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 14px; }
+    .es-rail { grid-auto-columns: calc((100% - 14px) / 2); gap: 14px; }
+    .es-footer .es-footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+    .es-strip { font-size: 11px; div { gap: 12px; } .es-name { max-width: 75px; } }
+    .es-header .es-navigation { gap: 7px; }
+    .es-tools { gap: 1px; a { width: 36px; font-size: 18px; } }
+    .es-quick { order: 5; flex-basis: 100%; max-width: none; }
+    .es-quick input, .es-shop-search input { font-size: 16px; }
+    .es-item {
+        .es-heart { width: 34px; height: 34px; top: 6px; right: 6px; font-size: 16px; }
+        h3 { font-size: 14px; }
+        .es-sale { top: 9px; left: 7px; font-size: 11px; padding: 2px 5px; }
+        .es-price { font-size: 14px; }
+    }
+    .es-footer { padding-top: 32px; font-size: 13px; }
+    .es-footer .es-footer-grid { gap: 24px 15px; }
+    .es-tabs { font-size: 14px; }
+    .es-collection { padding: 30px 0 60px; }
+    .es-controls { gap: 5px; button { width: 36px; height: 36px; font-size: 14px; } }
+}

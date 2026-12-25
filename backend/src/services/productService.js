@@ -874,7 +874,10 @@ async function getProductShopCart(query = {}, actorUser) {
 
 async function getProductRecommend(query = {}) {
   const limit = Math.min(Number.parseInt(query.limit, 10) || 8, 50);
-  const recommendedIds = await recommenderService.getRecommendedProductIds(query.userId, limit);
+  const contextProductId = Number.parseInt(query.productId, 10) || 0;
+  const recommendedIds = await recommenderService.getRecommendedProductIds(query.userId, limit, {
+    contextProductId,
+  });
 
   let products = [];
   if (recommendedIds.length > 0) {

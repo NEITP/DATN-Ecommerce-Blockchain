@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { SuperAdminRoute } from '../../components/common/RouteGuards';
 import Footer from './Footer';
 import Header from './Header';
@@ -46,15 +46,33 @@ import StockProduct from './Statistic/StockProduct';
 import ManageBlockchainLog from './BlockchainLog/BlockchainLog';
 import ManageBlockchainLogLC from './BlockchainLog/BlockchainLogLC';
 
+import './admin.scss';
+
 function HomePageAdmin() {
-    const [sidebarToggled, setSidebarToggled] = useState(false);
+    const { pathname } = useLocation();
+    const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 991px)').matches);
+    const [toggled, setToggled] = useState(false);
+    const open = mobile ? toggled : !toggled;
+
+    useEffect(() => {
+        const match = window.matchMedia('(max-width: 991px)');
+        const resize = () => { setMobile(match.matches); setToggled(false); };
+        match.addEventListener('change', resize);
+        return () => match.removeEventListener('change', resize);
+    }, []);
+    useEffect(() => {
+        if (mobile) setToggled(false);
+        window.scrollTo(0, 0);
+    }, [mobile, pathname]);
 
     return (
-        <div className={`sb-nav-fixed${sidebarToggled ? ' sb-sidenav-toggled' : ''}`}>
-            <Header onToggleSidebar={() => setSidebarToggled((prev) => !prev)} />
-            <div id="layoutSidenav">
-                <SideBar />
-                <div id="layoutSidenav_content">
+        <div className={'ea-admin' + (open ? ' ea-open' : '')}
+            onKeyDown={e => { if (mobile && e.key === 'Escape') setToggled(false); }}>
+            <Header key={pathname} open={open} onToggleSidebar={() => setToggled(!toggled)} />
+            <div>
+                {open && <SideBar key={pathname} />}
+                {mobile && open && <button type="button" className="ea-overlay" aria-label="Đóng menu quản trị" onClick={() => setToggled(false)} />}
+                <div className="ea-content">
                     <main>
                         <Routes>
                             <Route index element={<Home />} />

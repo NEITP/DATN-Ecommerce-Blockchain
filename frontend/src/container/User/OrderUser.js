@@ -1,14 +1,23 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { toast } from 'react-toastify';
 import { Link, useParams } from 'react-router-dom';
+import moment from 'moment';
 import './OrderUser.scss';
 import { getAllOrdersByUser, updateStatusOrderService } from '../../services/orderService';
 import CommonUtils, { getOrderTotal, getOrderUnitPrice, resolveImageUrl } from '../../utils/CommonUtils';
+import { buildOrderTimelineSteps, ORDER_FILTER_TABS } from '../../utils/orderTracking';
+
+function formatStepTime(ts) {
+    if (!ts) return '';
+    const parsed = moment(ts);
+    return parsed.isValid() ? parsed.format('DD/MM HH:mm') : '';
+}
 
 function OrderUser(props) {
     const { id: paramId } = useParams();
     const userId = paramId || props.id;
     const [dataOrder, setDataOrder] = useState([]);
+    const [activeTab, setActiveTab] = useState('ALL');
 
     const loadDataOrder = useCallback(async () => {
         if (!userId) return;
@@ -22,6 +31,7 @@ function OrderUser(props) {
                     orderArray.push(order.data[i]);
                 }
             }
+            orderArray.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
             setDataOrder(orderArray);
         }
     }, [userId]);
@@ -29,6 +39,19 @@ function OrderUser(props) {
     useEffect(() => {
         loadDataOrder();
     }, [loadDataOrder]);
+
+    const filteredOrders = useMemo(() => {
+        if (activeTab === 'ALL') return dataOrder;
+        return dataOrder.filter((o) => o.statusId === activeTab);
+    }, [dataOrder, activeTab]);
+
+    const tabCounts = useMemo(() => {
+        const counts = { ALL: dataOrder.length };
+        for (const o of dataOrder) {
+            counts[o.statusId] = (counts[o.statusId] || 0) + 1;
+        }
+        return counts;
+    }, [dataOrder]);
 
     const handleCancelOrder = async (data) => {
         const res = await updateStatusOrderService({
@@ -48,38 +71,71 @@ function OrderUser(props) {
         <div className="container container-list-order rounded mt-4 mb-5">
             <div className="row">
                 <div className="col-md-12">
-                    <div className="box-nav-order">
-                        <span className="nav-item-order active">
-                            <span>Tất cả đơn hàng ({dataOrder.length})</span>
-                        </span>
+                    <div className="box-nav-order" role="tablist" aria-label="Lọc trạng thái đơn hàng">
+                        {ORDER_FILTER_TABS.map((tab) => {
+                            const count = tabCounts[tab.code] || 0;
+                            const isActive = activeTab === tab.code;
+                            return (
+                                <button
+                                    key={tab.code}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={isActive}
+                                    className={`nav-item-order${isActive ? ' active' : ''}`}
+                                    onClick={() => setActiveTab(tab.code)}
+                                >
+                                    <span>
+                                        {tab.label} ({count})
+                                    </span>
+                                </button>
+                            );
+                        })}
                     </div>
 
-                    {dataOrder.length > 0 ? (
-                        dataOrder.map((orderItem, index) => {
+                    {filteredOrders.length > 0 ? (
+                        filteredOrders.map((orderItem, index) => {
                             const orderFinalTotal = getOrderTotal(orderItem);
                             const isPaid = orderItem.paymentStatus != null
                                 ? orderItem.paymentStatus === 'PAID'
                                 : Number(orderItem.isPaymentOnline ?? orderItem.isPaymentOnlien ?? 0) === 1;
+                            const steps = buildOrderTimelineSteps(orderItem);
 
                             return (
-                                <div key={orderItem.id || index} className="mb-4">
+                                <div key={orderItem.id || index} className="mb-4 order-card-shell">
                                     <div className="box-list-order">
                                         <div className="content-top">
                                             <div className="content-left">
-                                                <div className="label-favorite">Yêu thích</div>
+                                                <div className="label-favorite">Đơn #{orderItem.id}</div>
                                                 <span className="label-name-shop">Eiser shop</span>
                                                 <div className="view-shop">
-                                                    <i className="fas fa-store" />
-                                                    <Link style={{ color: 'black', marginLeft: '4px' }} to="/shop">
+                                                    <i className="fas fa-store" aria-hidden="true" />
+                                                    <Link style={{ color: 'inherit', marginLeft: '4px' }} to="/shop">
                                                         Xem shop
                                                     </Link>
                                                 </div>
+                                                {orderItem.paymentMethod && (
+                                                    <span className="order-pay-chip">{orderItem.paymentMethod}</span>
+                                                )}
                                             </div>
                                             <div className="content-right">
                                                 {orderItem.statusOrderData?.value}
                                                 {isPaid ? ' | Đã thanh toán' : ''}
                                             </div>
                                         </div>
+
+                                        <ol className="order-journey" aria-label={`Hành trình đơn hàng #${orderItem.id}`}>
+                                            {steps.map((step) => (
+                                                <li key={step.code} className={`journey-step is-${step.state}`}>
+                                                    <span className="step-node" aria-hidden="true">
+                                                        <i className={`fas ${step.icon}`} />
+                                                    </span>
+                                                    <span className="step-label">{step.label}</span>
+                                                    <span className="step-time">
+                                                        {formatStepTime(step.timestamp) || '—'}
+                                                    </span>
+                                                </li>
+                                            ))}
+                                        </ol>
 
                                         {Array.isArray(orderItem.orderDetail) &&
                                             orderItem.orderDetail.map((detail, detailIdx) => (
@@ -107,7 +163,7 @@ function OrderUser(props) {
 
                                     <div className="content-bottom">
                                         <div className="up">
-                                            <i className="fas fa-shield-alt text-danger me-1" />
+                                            <i className="fas fa-shield-alt text-success me-1" aria-hidden="true" />
                                             <span>Tổng số tiền: </span>
                                             <span className="name">
                                                 {CommonUtils.formatter.format(orderFinalTotal)}
@@ -117,7 +173,12 @@ function OrderUser(props) {
                                             {orderItem.statusId === 'S3' && !isPaid && (
                                                 <div
                                                     className="btn-buy"
+                                                    role="button"
+                                                    tabIndex={0}
                                                     onClick={() => handleCancelOrder(orderItem)}
+                                                    onKeyDown={(e) => {
+                                                        if (e.key === 'Enter' || e.key === ' ') handleCancelOrder(orderItem);
+                                                    }}
                                                 >
                                                     Hủy đơn
                                                 </div>
@@ -129,7 +190,9 @@ function OrderUser(props) {
                         })
                     ) : (
                         <div className="text-center py-5 text-muted">
-                            Bạn chưa có đơn hàng nào.
+                            {activeTab === 'ALL'
+                                ? 'Bạn chưa có đơn hàng nào.'
+                                : 'Không có đơn hàng nào ở trạng thái này.'}
                         </div>
                     )}
                 </div>

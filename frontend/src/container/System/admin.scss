@@ -1,0 +1,117 @@
+$forest: #103b30;
+$teal: #166d53;
+$line: #dce5df;
+
+.ea-admin {
+    --sidebar: 237px;
+    --header: 67px;
+    background: #f5f6f2; color: #193f34; font: 400 15px/1.5 'Segoe UI', Arial, sans-serif;
+    :is(button, a, input, select):focus-visible { outline: 3px solid #d78444; outline-offset: 1px; }
+    h1 { margin: 30px 0 24px; color: $forest; letter-spacing: -.04em; font: 600 31px/1.28 'Segoe UI', sans-serif; }
+    .btn-primary { background: $teal; border-color: $teal; &:hover { background: $forest; } }
+    .btn-outline-primary { color: $teal; border-color: #8eb6a3; &:hover { background: $teal; color: white; } }
+    .card { border: 1px solid $line; border-radius: 12px; box-shadow: 0 3px 7px #15332304; }
+    .card-header { padding: 16px 18px; color: $forest; border-color: $line; background: transparent; font-weight: 600; flex-wrap: wrap; gap: 12px; }
+    .card-header > .d-flex { flex-wrap: wrap; }
+    .table { font-size: 14px; border-color: $line; vertical-align: middle; }
+    .table :is(td, th) { padding: 12px; }
+    .table th { white-space: nowrap; font-size: 13px; font-weight: 600; background: #eff5f1; color: $forest; }
+    .table :is(td, th):not(:first-child) { border-left: none; }
+    .table :is(td, th):not(:last-child) { border-right: none; }
+    .pagination { flex-wrap: wrap; gap: 2px; }
+    .pagination .page-link { color: $teal; border-radius: 4px; }
+    .pagination .active .page-link { color: white; background: $teal; border-color: $teal; }
+}
+.ea-top {
+    display: flex; gap: 20px; align-items: center; position: sticky; top: 0; height: var(--header); background: white;
+    z-index: 1028; border-bottom: 1px solid $line; padding-right: 28px;
+    a, button { color: $forest; border: none; background: transparent; font-size: 14px; padding: 8px 6px; }
+    > button { font-size: 20px; }
+    .ea-brand {
+        background: $forest; color: white; height: var(--header); width: var(--sidebar); padding: 0 24px;
+        display: flex; align-items: center; font: 700 34px Georgia, serif; letter-spacing: -.07em;
+        small { font: 600 11px 'Segoe UI', sans-serif; text-transform: uppercase; letter-spacing: .1em; margin-left: 18px; padding-top: 9px; }
+        span { color: #e59354; }
+    }
+    .ea-store { margin-left: auto; i { margin-right: 6px; } }
+}
+.ea-account {
+    position: relative;
+    > button { display: flex; gap: 10px; align-items: center; font-weight: 600; }
+    > button span { max-width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    > div {
+        position: absolute; top: 100%; right: 0; width: 188px; padding: 10px; background: white; border-radius: 8px;
+        box-shadow: 0 10px 24px #001d1226; border: 1px solid $line;
+        a, button { display: block; width: 100%; text-align: left; &:hover { background: #edf4ef; } }
+    }
+}
+.ea-overlay { position: fixed; inset: var(--header) 0 0; background: #06271960; border: none; z-index: 1026; }
+.ea-sidebar {
+    position: fixed; inset: var(--header) auto 0 0; width: var(--sidebar); padding: 16px 12px 40px;
+    color: #e3f3eb; background: $forest; z-index: 1027; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #376755 transparent;
+    h2 { font: 600 11px 'Segoe UI', sans-serif; color: #abc7b9; margin: 26px 14px 9px; letter-spacing: .1em; text-transform: uppercase; }
+    a, button {
+        display: flex; align-items: center; width: 100%; gap: 13px; border: 0; background: transparent; font-size: 14px;
+        color: inherit; padding: 11px 14px; border-radius: 6px; font-weight: 500;
+        &:hover, &[aria-expanded=true] { color: white; background: #ffffff10; }
+        &.active { color: white; background: $teal; }
+    }
+    .ea-sublink { padding-left: 43px; font-size: 13px; }
+    i { width: 16px; text-align: center; opacity: .85; }
+    i + i { margin-left: auto; font-size: 11px; }
+}
+.ea-content {
+    display: flex; flex-direction: column; min-height: calc(100dvh - var(--header));
+    main { width: 100%; max-width: 1760px; margin-inline: auto; }
+    footer { padding-block: 14px !important; }
+}
+.ea-open .ea-content { margin-left: var(--sidebar); }
+.ea-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ea-dashboard {
+    .react-datepicker-wrapper { width: 106px; }
+    .card-header { font-size: 16px; i { color: $teal; } }
+    canvas { max-width: 100%; }
+}
+.ea-metrics {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; margin-bottom: 25px;
+    > * {
+        padding: 20px; background: white; border: 1px solid $line; border-radius: 12px; color: $forest;
+        &:first-child { background: $forest; color: white; i { background: #ffffff1a; color: #f5b87e; } }
+    }
+    a:hover { border-color: $teal; color: $teal; }
+    span { font-size: 14px; font-weight: 500; }
+    strong { display: block; font-size: 32px; line-height: 1.35; letter-spacing: -.04em; margin-top: 8px; }
+    i { float: right; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; background: #e6f2eb; color: $teal; }
+}
+@media (max-width: 1199px) {
+    .ea-metrics { gap: 12px; > * { padding: 15px; } }
+    .ea-dashboard .col-xl-4 canvas { margin-inline: auto; max-width: 360px; max-height: 360px; }
+}
+@media (max-width: 991px) {
+    .ea-open .ea-content { margin-left: 0; }
+    .ea-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+    .ea-admin {
+        --header: 58px;
+        h1 { font-size: 25px; margin-block: 23px; }
+        .container-fluid.px-4 { padding-inline: 14px !important; }
+        .card-header, .card-body { padding: 14px; }
+        .card-header { font-size: 14px; }
+        .table-responsive { max-width: 100%; }
+        .ea-heading .btn { font-size: 13px; }
+    }
+    .ea-top {
+        gap: 6px; padding-right: 8px;
+        .ea-brand { width: auto; padding: 0 14px; font-size: 31px; }
+        .ea-brand small, .ea-account span { display: none; }
+        .ea-account button { gap: 6px; }
+        a, button { font-size: 14px; }
+    }
+    .ea-metrics {
+        margin-bottom: 18px; gap: 10px;
+        > * { padding: 13px; }
+        i { width: 29px; height: 29px; font-size: 13px; }
+        strong { font-size: 26px; }
+    }
+}

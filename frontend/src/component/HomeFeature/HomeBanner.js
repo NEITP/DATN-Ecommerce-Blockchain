@@ -1,36 +1,35 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { resolveImageUrl } from '../../utils/CommonUtils';
-import './HomeBanner.scss';
 
-function HomeBanner({ image, name }) {
-    const bgUrl = resolveImageUrl(image, '/resources/img/banner/banner-bg.jpg');
-    return (
-        <section className="home_banner_area mb-40">
-            <div
-                className="box-banner"
-                style={{ backgroundImage: `url(${bgUrl})`, backgroundPosition: 'center' }}
-            >
-                <div className="banner_inner d-flex align-items-center">
-                    <div className="container">
-                        <div className="banner_content row">
-                            <div className="col-lg-12">
-                                <p className="sub text-uppercase">{name}</p>
-                                <h3>
-                                    <span>Show</span> Your <br />
-                                    Personal <span>Style</span>
-                                </h3>
-                                <h4>Hãy đến với cửa hàng chúng tôi</h4>
-                                <Link className="main_btn mt-40" to="/shop">
-                                    Đến cửa hàng ngay
-                                </Link>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+export default function HomeBanner({ banners }) {
+    const [index, setIndex] = useState(0);
+    const slides = [
+        { name: 'Tủ đồ thường ngày', image: '/resources/img/offer-bg.png' },
+        ...banners.filter(banner => banner.image),
+        { name: 'Điểm nhấn tinh tế', image: '/resources/img/b3.jpg', category: 'PHUKIEN' },
+    ];
+    const current = slides[index] || slides[0];
+    function step(delta) {
+        setIndex(value => (value + delta + slides.length) % slides.length);
+    }
+    return <section className={'es-hero' + (index === 0 ? ' es-intro' : '')} aria-label="Bộ sưu tập">
+        <div className="es-hero-image">
+            <img src={resolveImageUrl(current.image)} alt="" fetchpriority="high" />
+        </div>
+        <div className="es-width">
+            <div className="es-hero-copy" aria-live="polite">
+                <span className="es-kicker">Bộ sưu tập Eiser</span>
+                <h1>{index === 0 ? <>Tối giản cho<br /><em>mỗi ngày.</em></> : current.name}</h1>
+                <Link className="es-primary" to={current.category ? '/shop?category=' + current.category : '/shop'}>
+                    Khám phá ngay <i className="ti-arrow-right" />
+                </Link>
             </div>
-        </section>
-    );
+            <div className="es-controls">
+                <button type="button" aria-label="Bộ sưu tập trước" onClick={() => step(-1)}><i className="ti-arrow-left" /></button>
+                <span>{String(index + 1).padStart(2, '0')} <span>/ {String(slides.length).padStart(2, '0')}</span></span>
+                <button type="button" aria-label="Bộ sưu tập tiếp theo" onClick={() => step(1)}><i className="ti-arrow-right" /></button>
+            </div>
+        </div>
+    </section>;
 }
-
-export default HomeBanner;

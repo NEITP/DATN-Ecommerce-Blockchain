@@ -10,6 +10,7 @@ const { quantitiesByVariant, assertCartMatches } = require('../utils/checkout');
 const { buildVnpayPaymentUrl, validateVnpayCallback } = require('../utils/vnpay');
 const { createPayPalOrder, capturePayPalOrder, isPayPalConfigured } = require('../utils/paypal');
 const { AppError } = require('../utils/errors');
+const { orderHistory } = require('./auditDashboard');
 const {
   ADMIN_ROLES,
   ROLES,
@@ -469,6 +470,23 @@ async function getAllOrders(query = {}) {
   };
 }
 
+async function attachCustomerStatusHistory(orders) {
+  const list = Array.isArray(orders) ? orders.filter(Boolean) : [];
+  if (!list.length) return list;
+  const histories = await orderHistory(list.map((o) => o.id), { admin: false });
+  for (const order of list) {
+    const entries = [...(histories.get(order.id) || [])];
+    const fallbackTime = order.updatedAt || order.createdAt || new Date();
+    if (!entries.length && order.statusId) {
+      entries.push({ statusId: order.statusId, createdAt: fallbackTime });
+    } else if (order.statusId && entries.at(-1)?.statusId !== order.statusId) {
+      entries.push({ statusId: order.statusId, createdAt: fallbackTime });
+    }
+    order.statusHistory = entries;
+  }
+  return list;
+}
+
 async function getDetailOrderById(id, actorUser) {
   if (!id) {
     return {
@@ -506,10 +524,13 @@ async function getDetailOrderById(id, actorUser) {
     };
   }
 
+  const formatted = formatRichOrder(order);
+  await attachCustomerStatusHistory([formatted]);
+
   return {
     errCode: 0,
     errMessage: 'OK',
-    data: formatRichOrder(order),
+    data: formatted,
   };
 }
 
@@ -641,6 +662,9 @@ async function getAllOrdersByUser(requestedUserId, actorUser) {
       order: orders,
     };
   });
+
+  const allOrders = formatted.flatMap((addr) => addr.order || []);
+  await attachCustomerStatusHistory(allOrders);
 
   return {
     errCode: 0,

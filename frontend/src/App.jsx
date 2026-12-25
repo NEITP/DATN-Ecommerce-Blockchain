@@ -1,6 +1,9 @@
 import React, { Suspense, lazy } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
+import { StorefrontProvider } from './context/StorefrontContext';
+import CollectionsPage from './container/Shop/CollectionsPage';
+import './css/storefront.scss';
 import Header from './container/Header/Header';
 import TopMenu from './container/Header/TopMenu';
 import Footer from './container/Footer/Footer';
@@ -26,11 +29,11 @@ import { safeParseUser } from './utils/CommonUtils';
 const HomePageAdmin = lazy(() => import('./container/System/HomePageAdmin'));
 
 const StorefrontLayout = ({ children }) => (
-    <>
+    <StorefrontProvider>
         <Header />
         {children}
         <Footer />
-    </>
+    </StorefrontProvider>
 );
 
 const CheckoutLayout = ({ children }) => {
@@ -141,6 +144,13 @@ function App() {
                 />
 
                 {/* Protected Customer Routes */}
+                {['/wishlist', '/recently-viewed'].map(path => (
+                    <Route key={path} path={path} element={
+                        <ProtectedRoute>
+                            <StorefrontLayout><CollectionsPage /></StorefrontLayout>
+                        </ProtectedRoute>
+                    } />
+                ))}
                 <Route
                     path="/user/*"
                     element={
