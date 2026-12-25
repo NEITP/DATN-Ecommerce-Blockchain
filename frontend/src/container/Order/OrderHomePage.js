@@ -1,20 +1,20 @@
 import React, { useEffect, useState } from 'react';
 import { NavLink, useNavigate, useParams } from 'react-router-dom';
-import { useSelector, useDispatch } from 'react-redux';
+import { useDispatch } from 'react-redux';
 import {
     getAllAddressUserByUserIdService,
     createNewAddressUserrService,
-    getAllTypeShip,
     createNewOrderService,
     paymentOrderService,
 } from '../../services/userService';
 import './OrderHomePage.scss';
 import AddressUsersModal from '../ShopCart/AdressUserModal';
-import { ChooseTypeShipStart, getItemCartStart } from '../../action/ShopCartAction';
+import { ChooseTypeShipStart, clearCartState, getItemCartStart } from '../../action/ShopCartAction';
 import { toast } from 'react-toastify';
 import ShopCartItem from '../../component/ShopCart/ShopCartItem';
 import VoucherModal from '../ShopCart/VoucherModal';
-import CommonUtils, { calculateDiscountedPrice, calculateCartSubtotal, getEstimatedUnitPrice } from '../../utils/CommonUtils';
+import CommonUtils, { getEstimatedUnitPrice } from '../../utils/CommonUtils';
+import useCheckout from '../ShopCart/useCheckout';
 
 const storeVoucherLogo = '/resources/img/storeVoucher.png';
 
@@ -29,16 +29,13 @@ function OrderHomePage() {
     const [isChangeAddress, setIsChangeAddress] = useState(false);
     const [isOpenModalAddressUser, setIsOpenModalAddressUser] = useState(false);
     const [isOpenModal, setIsOpenModal] = useState(false);
-    const [typeShip, setTypeShip] = useState([]);
     const [activeTypePayment, setActiveTypePayment] = useState(1);
     const [activeTypeOnlPayment, setActiveTypeOnlPayment] = useState(1);
     const [note, setNote] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
-    const dataCart = useSelector((state) => state.shopcart.listCartItem || []);
-    const dataVoucher = useSelector((state) => state.shopcart.dataVoucher || {});
-    const dataTypeShip = useSelector((state) => state.shopcart.dataTypeShip || {});
-    const priceShip = Math.max(0, Math.round(Number(dataTypeShip?.price) || 0));
+    const { dataCart, dataVoucher, typeShip, selectedShip, estimate } = useCheckout();
+    const { subtotal, discountAmount, shippingFee, totalPrice } = estimate;
 
     const loadDataAddress = async (uid) => {
         const res = await getAllAddressUserByUserIdService(uid);
@@ -56,15 +53,6 @@ function OrderHomePage() {
             dispatch(getItemCartStart(userId));
             loadDataAddress(userId);
         }
-
-        const fetchTypeShip = async () => {
-            const res = await getAllTypeShip({ limit: '', offset: '', keyword: '' });
-            if (res && res.errCode === 0 && Array.isArray(res.data)) {
-                setTypeShip(res.data);
-            }
-        };
-        fetchTypeShip();
-
     }, [userId, dispatch]);
 
     const sendDataFromModalAddress = async (data) => {
@@ -93,21 +81,12 @@ function OrderHomePage() {
         dispatch(ChooseTypeShipStart(item));
     };
 
-    const subtotal = calculateCartSubtotal(dataCart);
-
-    const discountedSubtotal =
-        dataVoucher && dataVoucher.voucherData
-            ? calculateDiscountedPrice(subtotal, dataVoucher)
-            : subtotal;
-    const discountAmount = Math.max(0, subtotal - discountedSubtotal);
-    const finalTotal = Math.max(0, discountedSubtotal + (Number(priceShip) || 0));
-
     const handleSaveOrder = async () => {
         if (!addressUserId) {
             toast.error('Vui lòng chọn hoặc thêm địa chỉ nhận hàng');
             return;
         }
-        if (!dataTypeShip || !dataTypeShip.id) {
+        if (!selectedShip) {
             toast.error('Vui lòng chọn đơn vị vận chuyển');
             return;
         }
@@ -124,7 +103,7 @@ function OrderHomePage() {
 
         const checkoutPayload = {
             addressUserId,
-            typeShipId: dataTypeShip.id,
+            typeShipId: selectedShip.id,
             voucherId: dataVoucher?.voucherId || null,
             note,
             items,
@@ -132,37 +111,36 @@ function OrderHomePage() {
 
         setSubmitting(true);
         try {
-            if (activeTypePayment === 0) {
-                // Cash on Delivery (COD)
-                const res = await createNewOrderService(checkoutPayload);
-                if (res && res.errCode === 0) {
-                    toast.success('Đặt hàng thành công!');
-                    dispatch(getItemCartStart(userId));
-                    setTimeout(() => {
-                        navigate(`/user/order/${userId}`);
-                    }, 1200);
-                } else {
-                    toast.error(res?.errMessage || 'Đặt hàng thất bại');
-                }
-            } else if (activeTypeOnlPayment === 1) {
-                // PayPal server-authoritative checkout
-                const res = await paymentOrderService(checkoutPayload);
-                if (res && res.errCode === 0 && res.link) {
-                    if (res.orderId) {
-                        sessionStorage.setItem('pendingPaypalOrderId', String(res.orderId));
-                    }
-                    window.location.href = res.link;
-                } else {
-                    toast.error(res?.errMessage || 'Không thể khởi tạo thanh toán PayPal');
-                }
-            } else {
+            const isCOD = activeTypePayment === 0;
+            if (!isCOD && activeTypeOnlPayment === 2) {
                 // VNPay bank selection page (passes checkoutPayload in Router state, never localStorage)
                 navigate('/payment/vnpay', {
                     state: {
                         checkoutPayload,
-                        displayTotal: finalTotal,
+                        displayTotal: totalPrice,
                     },
                 });
+                return;
+            }
+
+            const submit = isCOD ? createNewOrderService : paymentOrderService;
+            const res = await submit(checkoutPayload);
+            if (res?.errCode !== 0) {
+                toast.error(res?.errMessage || 'Đặt hàng thất bại');
+                if (res?.errCode === 13) navigate('/shopcart', { replace: true });
+                return;
+            }
+            if (isCOD) {
+                toast.success('Đặt hàng thành công!');
+                dispatch(clearCartState());
+                navigate(`/user/order/${userId}`, { replace: true });
+            } else if (res.link) {
+                if (res.orderId) {
+                    sessionStorage.setItem('pendingPaypalOrderId', String(res.orderId));
+                }
+                window.location.href = res.link;
+            } else {
+                toast.error('Không thể khởi tạo thanh toán PayPal');
             }
         } finally {
             setSubmitting(false);
@@ -326,7 +304,7 @@ function OrderHomePage() {
                                         <div key={item.id || index} className="form-check">
                                             <input
                                                 className="form-check-input"
-                                                checked={item.id === dataTypeShip?.id}
+                                                checked={item.id === selectedShip?.id}
                                                 type="radio"
                                                 name="typeshipRadios"
                                                 id={`typeshipRadios${index}`}
@@ -383,7 +361,7 @@ function OrderHomePage() {
                                             Tổng thanh toán ({dataCart.length} sản phẩm):{' '}
                                         </span>
                                         <span className="text-price">
-                                            {CommonUtils.formatter.format(finalTotal)}
+                                            {CommonUtils.formatter.format(totalPrice)}
                                         </span>
                                     </div>
                                 </div>
@@ -447,11 +425,11 @@ function OrderHomePage() {
                             </div>
                             <div className="box-flex">
                                 <div className="head">Phí vận chuyển</div>
-                                <div>{CommonUtils.formatter.format(priceShip)}</div>
+                                <div>{CommonUtils.formatter.format(shippingFee)}</div>
                             </div>
                             <div className="box-flex">
                                 <div className="head">Tổng thanh toán:</div>
-                                <div className="money">{CommonUtils.formatter.format(finalTotal)}</div>
+                                <div className="money">{CommonUtils.formatter.format(totalPrice)}</div>
                             </div>
                             <div className="box-flex">
                                 <button

@@ -46,6 +46,7 @@ function VnpayPaymentPage() {
                 window.location.href = res.link;
             } else {
                 toast.error(res?.errMessage || 'Khởi tạo thanh toán VNPAY thất bại!');
+                if (res?.errCode === 13) navigate('/shopcart', { replace: true });
             }
         } finally {
             setLoading(false);

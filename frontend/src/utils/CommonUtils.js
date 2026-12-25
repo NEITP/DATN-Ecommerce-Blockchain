@@ -62,6 +62,22 @@ export function resolveAvatarUrl(url) {
     return resolveImageUrl(url, DEFAULT_AVATAR);
 }
 
+// Voucher dates can be Unix seconds, milliseconds, or ISO strings.
+function voucherTimestamp(value) {
+    const str = String(value ?? '').trim();
+    if (/^\d+$/.test(str)) return Number(str) * (str.length <= 10 ? 1000 : 1);
+    return Date.parse(str);
+}
+
+export function isVoucherEligible(voucher, subtotal, now = Date.now()) {
+    const type = voucher?.typeVoucherOfVoucherData;
+    if (!type || !(Number(voucher.amount) > (Number(voucher.usedAmount) || 0))) return false;
+    if (subtotal < (Number(type.minValue) || 0)) return false;
+    const from = voucherTimestamp(voucher.fromDate);
+    const to = voucherTimestamp(voucher.toDate);
+    return !(now < from || now > to);
+}
+
 export function calculateDiscountedPrice(subtotal, voucherObj) {
     const safeSubtotal = Math.max(0, Math.round(Number(subtotal) || 0));
     const typeInfo = voucherObj?.typeVoucherOfVoucherData || voucherObj?.voucherData?.typeVoucherOfVoucherData;
@@ -173,7 +189,6 @@ class CommonUtils {
 
 export default CommonUtils;
 
-
 // Cart totals are estimates; the backend revalidates prices and quantities.
 export function getEstimatedUnitPrice(detail) {
     return Math.round(Number(detail?.discountPrice || detail?.originalPrice || 0) || 0);
@@ -181,9 +196,9 @@ export function getEstimatedUnitPrice(detail) {
 
 export function calculateCartSubtotal(items = []) {
     if (!Array.isArray(items)) return 0;
-    return items.reduce((total, item) => total + getEstimatedUnitPrice(item?.productDetail) * (Number(item?.quantity) || 0), 0);
+    return items.reduce((total, item) =>
+        total + getEstimatedUnitPrice(item?.productDetail) * (Number(item?.quantity) || 0), 0);
 }
-
 
 export function calculateCheckoutEstimate(items = [], shippingFee = 0, voucher = null) {
     const subtotal = calculateCartSubtotal(items);
@@ -195,4 +210,20 @@ export function calculateCheckoutEstimate(items = [], shippingFee = 0, voucher =
         shippingFee: estimatedShipping,
         totalPrice: Math.max(0, discountedSubtotal + estimatedShipping),
     };
+}
+
+// Completed orders keep the prices recorded at purchase, including zero.
+export function getOrderUnitPrice(line) {
+    return Number(line.realPrice ?? getEstimatedUnitPrice(line.productDetail));
+}
+
+export function getOrderTotal(order) {
+    if (order.totalPrice != null) return Number(order.totalPrice);
+    const subtotal = (order.orderDetail || []).reduce((sum, line) =>
+        sum + getOrderUnitPrice(line) * (Number(line.quantity) || 0), 0);
+    const shipping = Number(order.shippingFee ?? order.typeShipData?.price ?? 0);
+    const discounted = order.discountAmount != null
+        ? Math.max(0, subtotal - Number(order.discountAmount))
+        : calculateDiscountedPrice(subtotal, order.voucherData);
+    return discounted + shipping;
 }

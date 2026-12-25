@@ -2,7 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { getDetailOrder, updateStatusOrderService } from '../../../services/userService';
-import CommonUtils, { resolveImageUrl } from '../../../utils/CommonUtils';
+import CommonUtils, { getOrderTotal, getOrderUnitPrice, resolveImageUrl } from '../../../utils/CommonUtils';
 
 const DetailOrder = () => {
     const { id } = useParams();
@@ -35,12 +35,8 @@ const DetailOrder = () => {
     }
 
     const items = dataOrder.orderDetail || [];
-    const itemsSubtotal = items.reduce((sum, item) => sum + (Number(item.realPrice) || 0) * (Number(item.quantity) || 0), 0);
     const shippingFee = Number(dataOrder.shippingFee ?? dataOrder.typeShipData?.price ?? 0);
-    const finalTotal =
-        dataOrder.totalPrice != null
-            ? Number(dataOrder.totalPrice)
-            : CommonUtils.calculateDiscountedPrice(itemsSubtotal, dataOrder) + shippingFee;
+    const finalTotal = getOrderTotal(dataOrder);
     const isOnline = Boolean(dataOrder.isPaymentOnline || dataOrder.isPaymentOnlien);
 
     return (
@@ -95,7 +91,8 @@ const DetailOrder = () => {
                             <tbody>
                                 {items.map((item, idx) => {
                                     const imgUrl = item.productImage?.[0]?.image;
-                                    const lineTotal = (Number(item.realPrice) || 0) * (Number(item.quantity) || 0);
+                                    const unitPrice = getOrderUnitPrice(item);
+                                    const lineTotal = unitPrice * (Number(item.quantity) || 0);
                                     return (
                                         <tr key={item.id || idx}>
                                             <td>{idx + 1}</td>
@@ -114,7 +111,7 @@ const DetailOrder = () => {
                                                     {item.productDetail?.nameDetail} - Size: {item.productDetailSize?.sizeData?.value}
                                                 </small>
                                             </td>
-                                            <td>{CommonUtils.formatter.format(Number(item.realPrice) || 0)}</td>
+                                            <td>{CommonUtils.formatter.format(unitPrice)}</td>
                                             <td>{item.quantity}</td>
                                             <td>{CommonUtils.formatter.format(lineTotal)}</td>
                                         </tr>

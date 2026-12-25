@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getAuthToken, safeParseUser, clearAuthStorage, resolveImageUrl } from '../src/utils/CommonUtils.js';
+import pricing from '../../backend/src/utils/pricing.js';
+import {
+  getAuthToken, safeParseUser, clearAuthStorage, resolveImageUrl,
+  calculateDiscountedPrice, getEstimatedUnitPrice, calculateCartSubtotal, calculateCheckoutEstimate,
+  isVoucherEligible, getOrderTotal, getOrderUnitPrice,
+} from '../src/utils/CommonUtils.js';
 
 function storage(values = {}) {
   const data = new Map(Object.entries(values));
@@ -46,17 +51,12 @@ test('resolveImageUrl handles fallback and common paths', () => {
   assert.equal(resolveImageUrl('/uploads/a.png'), '/uploads/a.png');
 });
 
-
-import { calculateDiscountedPrice } from '../src/utils/CommonUtils.js';
 test('missing voucher preserves subtotal', () => assert.equal(calculateDiscountedPrice('100', null), 100));
 const voucher = (typeVoucher, value, maxValue) => ({ typeVoucherOfVoucherData: { typeVoucher, value, maxValue } });
 test('percent voucher applies percentage', () => assert.equal(calculateDiscountedPrice(100, voucher('percent', 20)), 80));
 test('percent voucher respects cap', () => assert.equal(calculateDiscountedPrice(100, voucher('percent', 50, 20)), 80));
 test('fixed voucher cannot make total negative', () => assert.equal(calculateDiscountedPrice(20, voucher('fixed', 30)), 0));
 test('nested voucher data is supported', () => assert.equal(calculateDiscountedPrice(100, { voucherData: voucher('fixed', 30) }), 70));
-
-
-import pricing from '../../backend/src/utils/pricing.js';
 
 test('voucher estimates match backend discount rules', () => {
   const cases = [
@@ -67,7 +67,7 @@ test('voucher estimates match backend discount rules', () => {
     [200, { typeVoucher: 'fixed', value: -5, maxValue: 20 }],
     [100.2, { typeVoucher: 'fixed', value: 10.7 }],
     [100, { typeVoucher: 'percent', value: 20, minValue: 120 }],
-    ];
+  ];
   for (const [subtotal, typeInfo] of cases) {
     const safeSubtotal = Math.max(0, Math.round(Number(subtotal) || 0));
     const { discount } = pricing.calculateVoucherDiscount(subtotal, typeInfo);
@@ -75,27 +75,37 @@ test('voucher estimates match backend discount rules', () => {
   }
 });
 
+test('cart unit estimate rounds discounted price and uses server fallback', () => {
+  assert.equal(getEstimatedUnitPrice({ discountPrice: 10.6, originalPrice: 20 }), 11);
+  assert.equal(getEstimatedUnitPrice({ discountPrice: 0, originalPrice: 12.4 }), 12);
+  assert.equal(getEstimatedUnitPrice({}), 0);
+});
 
-import { getEstimatedUnitPrice, calculateCartSubtotal } from '../src/utils/CommonUtils.js';
-test('cart unit estimate rounds discounted price and uses server fallback', () => { assert.equal(getEstimatedUnitPrice({ discountPrice: 10.6, originalPrice: 20 }), 11); assert.equal(getEstimatedUnitPrice({ discountPrice: 0, originalPrice: 12.4 }), 12); assert.equal(getEstimatedUnitPrice({}), 0); });
-test('cart subtotal rounds each unit before multiplying quantities', () => { const items = [{ productDetail: { discountPrice: 10.6 }, quantity: 2 }, { productDetail: { discountPrice: 0, originalPrice: 5.4 }, quantity: 3 }]; assert.equal(calculateCartSubtotal(items), 37); });
-test('empty cart estimate is zero', () => { assert.equal(calculateCartSubtotal([]), 0); assert.equal(calculateCartSubtotal(null), 0); });
+test('cart subtotal rounds each unit before multiplying quantities', () => {
+  const items = [
+    { productDetail: { discountPrice: 10.6 }, quantity: 2 },
+    { productDetail: { discountPrice: 0, originalPrice: 5.4 }, quantity: 3 },
+  ];
+  assert.equal(calculateCartSubtotal(items), 37);
+});
 
-
-import { calculateCheckoutEstimate } from '../src/utils/CommonUtils.js';
+test('empty cart estimate is zero', () => {
+  assert.equal(calculateCartSubtotal([]), 0);
+  assert.equal(calculateCartSubtotal(null), 0);
+});
 
 test('checkout estimates match backend totals for valid cart prices', () => {
   const cart = [
     { productDetail: { discountPrice: 10.6, originalPrice: 20 }, quantity: 2 },
     { productDetail: { discountPrice: 0, originalPrice: 5.4 }, quantity: 3 },
-    ];
+  ];
   const items = [{ unitPrice: 10.6, quantity: 2 }, { unitPrice: 5.4, quantity: 3 }];
   const cases = [
     [5.6, null],
     [5.6, { typeVoucher: 'percent', value: 20, maxValue: 5 }],
     [20, { typeVoucher: 'fixed', value: 50, minValue: 45 }],
     [-5, { typeVoucher: 'fixed', value: 10 }],
-    ];
+  ];
   for (const [shippingFee, typeInfo] of cases) {
     const backend = pricing.computeOrderTotals({ items, shippingFee, typeVoucher: typeInfo });
     const voucherData = typeInfo ? { voucherData: { typeVoucherOfVoucherData: typeInfo } } : null;
@@ -107,4 +117,32 @@ test('checkout estimates match backend totals for valid cart prices', () => {
       totalPrice: backend.totalPrice,
     });
   }
+});
+
+test('voucher eligibility matches exact backend time boundaries, quota and minimum subtotal', () => {
+  const start = Date.UTC(2026, 1, 4, 10);
+  const end = start + 3600000;
+  const data = {
+    fromDate: String(start / 1000), toDate: new Date(end).toISOString(),
+    amount: 5, usedAmount: 4, typeVoucherOfVoucherData: { minValue: 100 },
+  };
+  for (const now of [start - 1, start, end, end + 1]) {
+    assert.equal(isVoucherEligible(data, 100, now), pricing.validateVoucherWindow(data, now).valid);
+  }
+  assert.equal(isVoucherEligible({ ...data, fromDate: String(start) }, 100, start), true);
+  assert.equal(isVoucherEligible(data, 99, start), false);
+  assert.equal(isVoucherEligible({ ...data, usedAmount: 5 }, 100, start), false);
+});
+
+test('order history uses saved totals and unit prices even when catalogue prices change', () => {
+  const line = { realPrice: '150', productDetail: { discountPrice: 500 }, quantity: 2 };
+  const order = { orderDetail: [line], shippingFee: 0, typeShipData: { price: 50 },
+    discountAmount: 20, voucherData: voucher('percent', 50) };
+  assert.equal(getOrderUnitPrice(line), 150);
+  assert.equal(getOrderUnitPrice({ ...line, realPrice: 0 }), 0);
+  assert.equal(getOrderTotal({ ...order, totalPrice: '270' }), 270);
+  assert.equal(getOrderTotal({ ...order, totalPrice: 0 }), 0);
+  assert.equal(getOrderTotal(order), 280);
+  assert.equal(getOrderTotal({ ...order, discountAmount: null, shippingFee: null }), 200);
+  assert.equal(getOrderTotal({ orderDetail: [{ quantity: 2, productDetail: { originalPrice: 25 } }] }), 50);
 });

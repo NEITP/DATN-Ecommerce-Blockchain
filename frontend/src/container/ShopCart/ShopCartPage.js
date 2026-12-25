@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import ShopCartItem from '../../component/ShopCart/ShopCartItem';
-import { useSelector, useDispatch } from 'react-redux';
+import { useDispatch } from 'react-redux';
 import { ChooseTypeShipStart, getItemCartStart } from '../../action/ShopCartAction';
 import {
-    getAllTypeShip,
     getAllAddressUserByUserIdService,
     createNewAddressUserrService,
 } from '../../services/userService';
@@ -12,7 +11,8 @@ import VoucherModal from './VoucherModal';
 import { useNavigate } from 'react-router-dom';
 import AddressUsersModal from './AdressUserModal';
 import { toast } from 'react-toastify';
-import CommonUtils, { calculateDiscountedPrice, safeParserUser, getEstimatedUnitPrice, calculateCartSubtotal } from '../../utils/CommonUtils';
+import CommonUtils, { safeParseUser, getEstimatedUnitPrice } from '../../utils/CommonUtils';
+import useCheckout from './useCheckout';
 
 const storeVoucherLogo = '/resources/img/storeVoucher.png';
 
@@ -22,11 +22,8 @@ function ShopCartPage() {
     const [isOpenModal, setIsOpenModal] = useState(false);
     const [isOpenModalAddressUser, setIsOpenModalAddressUser] = useState(false);
     const [user, setUser] = useState(null);
-    const [typeShip, setTypeShip] = useState([]);
-    const dataTypeShip = useSelector((state) => state.shopcart.dataTypeShip || {});
-    const dataCart = useSelector((state) => state.shopcart.listCartItem || []);
-    const dataVoucher = useSelector((state) => state.shopcart.dataVoucher || {});
-    const priceShip = Number(dataTypeShip?.price) || 0;
+    const { dataCart, dataVoucher, typeShip, selectedShip, estimate } = useCheckout();
+    const { subtotal, totalPrice } = estimate;
 
     useEffect(() => {
         const userData = safeParseUser();
@@ -35,27 +32,8 @@ function ShopCartPage() {
             dispatch(getItemCartStart(userData.id));
         } else {
             toast.error('Hãy đăng nhập để mua hàng');
-            return;
         }
-
-        const fetchTypeShip = async () => {
-            const res = await getAllTypeShip({ limit: '', offset: '', keyword: '' });
-            if (res && res.errCode === 0 && Array.isArray(res.data)) {
-                setTypeShip(res.data);
-            }
-        };
-        fetchTypeShip();
-
     }, [dispatch]);
-
-    const subtotal = calculateCartSubtotal(dataCart);
-
-    const discountedSubtotal =
-        dataVoucher && dataVoucher.voucherData
-            ? calculateDiscountedPrice(subtotal, dataVoucher)
-            : subtotal;
-    const estimatedShipping = Math.max(0, Math.round(Number(priceShip) || 0));
-    const totalPayment = Math.max(0, discountedSubtotal + estimatedShipping);
 
     const handleOpenAddressUserModal = async () => {
         if (user && user.id) {
@@ -152,7 +130,7 @@ function ShopCartPage() {
                             <div key={item.id || index} className="form-check">
                                 <input
                                     className="form-check-input"
-                                    checked={item.id === dataTypeShip?.id}
+                                    checked={item.id === selectedShip?.id}
                                     type="radio"
                                     name="shopcartTypeShip"
                                     id={`shopcartTypeShip${index}`}
@@ -197,7 +175,7 @@ function ShopCartPage() {
                                 Tổng thanh toán ({dataCart.length} sản phẩm):{' '}
                             </span>
                             <span className="text-price">
-                                {CommonUtils.formatter.format(totalPayment)}
+                                {CommonUtils.formatter.format(totalPrice)}
                             </span>
                         </div>
                         <div className="checkout_btn_inner">

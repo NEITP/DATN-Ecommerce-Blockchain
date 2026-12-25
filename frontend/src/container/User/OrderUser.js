@@ -3,7 +3,7 @@ import { toast } from 'react-toastify';
 import { Link, useParams } from 'react-router-dom';
 import './OrderUser.scss';
 import { getAllOrdersByUser, updateStatusOrderService } from '../../services/orderService';
-import CommonUtils, { calculateDiscountedPrice, resolveImageUrl } from '../../utils/CommonUtils';
+import CommonUtils, { getOrderTotal, getOrderUnitPrice, resolveImageUrl } from '../../utils/CommonUtils';
 
 function OrderUser(props) {
     const { id: paramId } = useParams();
@@ -69,22 +69,10 @@ function OrderUser(props) {
 
                     {dataOrder.length > 0 ? (
                         dataOrder.map((orderItem, index) => {
-                            // Reset orderTotal per order (fixes cumulative price bug!)
-                            const orderSubtotal = (orderItem.orderDetail || []).reduce((sum, detail) => {
-                                const unitPrice = Number(detail?.productDetail?.discountPrice) || 0;
-                                const qty = Number(detail?.quantity) || 0;
-                                return sum + unitPrice * qty;
-                            }, 0);
-
-                            const shipPrice = Number(orderItem?.typeShipData?.price) || 0;
-                            const discountedSubtotal =
-                                orderItem?.voucherData?.id
-                                    ? calculateDiscountedPrice(orderSubtotal, orderItem.voucherData)
-                                    : orderSubtotal;
-                            const orderFinalTotal = Math.max(0, discountedSubtotal + shipPrice);
-                            const isOnlinePaid = Number(
-                                orderItem.isPaymentOnline ?? orderItem.isPaymentOnlien ?? 0
-                            ) === 1;
+                            const orderFinalTotal = getOrderTotal(orderItem);
+                            const isPaid = orderItem.paymentStatus != null
+                                ? orderItem.paymentStatus === 'PAID'
+                                : Number(orderItem.isPaymentOnline ?? orderItem.isPaymentOnlien ?? 0) === 1;
 
                             return (
                                 <div key={orderItem.id || index} className="mb-4">
@@ -102,7 +90,7 @@ function OrderUser(props) {
                                             </div>
                                             <div className="content-right">
                                                 {orderItem.statusOrderData?.value}
-                                                {isOnlinePaid ? ' | Đã thanh toán' : ''}
+                                                {isPaid ? ' | Đã thanh toán' : ''}
                                             </div>
                                         </div>
 
@@ -123,9 +111,7 @@ function OrderUser(props) {
                                                             <span>x{detail.quantity}</span>
                                                         </div>
                                                         <div className="box-price">
-                                                            {CommonUtils.formatter.format(
-                                                                detail.productDetail?.discountPrice || 0
-                                                            )}
+                                                            {CommonUtils.formatter.format(getOrderUnitPrice(detail))}
                                                         </div>
                                                     </div>
                                                 </div>
@@ -141,7 +127,7 @@ function OrderUser(props) {
                                             </span>
                                         </div>
                                         <div className="down">
-                                            {orderItem.statusId === 'S3' && !isOnlinePaid && (
+                                            {orderItem.statusId === 'S3' && !isPaid && (
                                                 <div
                                                     className="btn-buy"
                                                     onClick={() => handleCancelOrder(orderItem)}

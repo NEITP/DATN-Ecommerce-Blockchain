@@ -21,7 +21,7 @@ function ShopCartItem(props) {
 
         if (val === '0') {
             setIsOpenModal(true);
-        } else if (val && Number(val) > 0) {
+        } else if (Number.isSafeInteger(Number(val)) && Number(val) > 0) {
             const res = await addShopCartService({
                 type: 'UPDATE_QUANTITY',
                 userId: props.userId,
@@ -30,19 +30,19 @@ function ShopCartItem(props) {
             });
 
             if (res && res.errCode === 0) {
-                dispatch(getItemCartStart(props.userId));
+                await dispatch(getItemCartStart(props.userId));
             } else {
                 toast.error(res?.errMessage || 'Không thể cập nhật số lượng');
-                if (res?.quantity !== undefined) {
-                    setQuantity(res.quantity);
-                }
+                setQuantity(props.quantity);
             }
+        } else if (val) {
+            setQuantity(props.quantity);
         }
     };
 
     const closeModal = () => {
         setIsOpenModal(false);
-        setQuantity(1);
+        setQuantity(props.quantity);
     };
 
     const handleDeleteShopCart = async () => {
@@ -88,6 +88,7 @@ function ShopCartItem(props) {
                             title="Số lượng"
                             className="input-text qty"
                             min="0"
+                            onBlur={() => { if (quantity === '') setQuantity(props.quantity); }}
                             onChange={handleOnChange}
                         />
                     </div>
@@ -95,7 +96,7 @@ function ShopCartItem(props) {
             </td>
             <td style={{ textAlign: 'center' }}>
                 <h5 style={{ color: '#71cd14' }}>
-                    {CommonUtils.formatter.format((Number(quantity) || 0) * (Number(props.price) || 0))}
+                    {CommonUtils.formatter.format(Number(props.quantity) * (Number(props.price) || 0))}
                 </h5>
             </td>
             {props.isOrder === false && (

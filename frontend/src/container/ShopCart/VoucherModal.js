@@ -1,31 +1,21 @@
 import React, { useEffect, useState } from 'react';
-import moment from 'moment';
+import { useDispatch, useSelector } from 'react-redux';
+import { ChooseVoucherStart } from '../../action/ShopCartAction';
 import { Modal, ModalFooter, ModalBody, Button } from '../../components/common/ModalDialog';
 import '../User/StoreVoucher.scss';
 import { getAllVoucherByUserIdService } from '../../services/voucherService';
-import CommonUtils from '../../utils/CommonUtils';
+import CommonUtils, { isVoucherEligible } from '../../utils/CommonUtils';
 import VoucherItemSmall from '../User/VoucherItemSmall';
-
-const isVoucherValid = (voucher, orderPrice) => {
-    if (!voucher || !voucher.typeVoucherOfVoucherData) return false;
-    const nowStart = moment().startOf('day').valueOf();
-    const fromMs = Number(voucher.fromDate);
-    const toMs = Number(voucher.toDate);
-    const fromStart = moment(fromMs).startOf('day').valueOf();
-    const toEnd = moment(toMs).endOf('day').valueOf();
-    const amount = Number(voucher.amount) || 0;
-    const usedAmount = Number(voucher.usedAmount) || 0;
-    const minValue = Number(voucher.typeVoucherOfVoucherData.minValue) || 0;
-
-    return amount > usedAmount && nowStart >= fromStart && nowStart <= toEnd && minValue <= orderPrice;
-};
 
 const VoucherModal = ({ isOpenModal, closeModal, closeModalFromVoucherItem, id, price = 0 }) => {
     const [dataVoucher, setDataVoucher] = useState([]);
+    const dispatch = useDispatch();
+    const selectedVoucher = useSelector(state => state.shopcart.dataVoucher?.voucherData);
 
     useEffect(() => {
         if (!id || !isOpenModal) return;
         let isMounted = true;
+        setDataVoucher([]);
         const fetchData = async () => {
             const arrData = await getAllVoucherByUserIdService({
                 limit: '',
@@ -34,7 +24,7 @@ const VoucherModal = ({ isOpenModal, closeModal, closeModalFromVoucherItem, id, 
             });
             if (isMounted && arrData && arrData.errCode === 0 && Array.isArray(arrData.data)) {
                 const validList = arrData.data.filter((item) =>
-                    isVoucherValid(item.voucherData, Number(price) || 0)
+                    isVoucherEligible(item.voucherData, price)
                 );
                 setDataVoucher(validList);
             }
@@ -59,9 +49,9 @@ const VoucherModal = ({ isOpenModal, closeModal, closeModalFromVoucherItem, id, 
                         dataVoucher.map((item) => {
                             const typeInfo = item.voucherData.typeVoucherOfVoucherData;
                             const percent =
-                                typeInfo.typeVoucher === 'percent'
+                                typeInfo.typeVoucher?.toLowerCase() === 'percent'
                                     ? `${typeInfo.value}%`
-                                    : CommonUtils.formatter.format(typeInfo.value || 0);
+                                    : CommonUtils.formatter.format(Number(typeInfo.value) || typeInfo.maxValue || 0);
                             const maxValue = CommonUtils.formatter.format(typeInfo.maxValue || 0);
                             const usedPct =
                                 item.voucherData.amount > 0
@@ -89,6 +79,14 @@ const VoucherModal = ({ isOpenModal, closeModal, closeModalFromVoucherItem, id, 
                 </div>
             </ModalBody>
             <ModalFooter>
+                {selectedVoucher && (
+                    <Button color="outline-danger" onClick={() => {
+                        dispatch(ChooseVoucherStart(null));
+                        closeModal();
+                    }}>
+                        Bỏ mã {selectedVoucher.codeVoucher}
+                    </Button>
+                )}
                 <Button onClick={closeModal}>Đóng</Button>
             </ModalFooter>
         </Modal>
