@@ -53,3 +53,36 @@ test('BlockchainLog Solidity contract compiles with optimizer and produces valid
   const artifactPath = path.join(__dirname, '..', 'artifacts', 'BlockchainLog.json');
   assert.ok(fs.existsSync(artifactPath), 'Compiled artifact JSON must exist');
 });
+
+
+// Requires a disposable JSON-RPC chain (for example Ganache).
+test('deployed contract enforces writer access and records hashes', { skip: !process.env.TEST_RPC_URL }, async () => {
+  const provider = new ethers.JsonRpcProvider(process.env.TEST_RPC_URL);
+  try {
+    const owner = await provider.getSigner(0);
+    const stranger = await provider.getSigner(1);
+    const artifact = compile();
+    const contract = await new ethers.ContractFactory(artifact.abi, artifact.bytecode, owner).deploy();
+    await contract.waitForDeployment();
+    const hash = ethers.id('order:42:create');
+    const args = ['orders', 42, 0, hash, ethers.ZeroHash];
+    assert.equal(await contract.owner(), await owner.getAddress());
+    await assert.rejects(contract.connect(stranger).addLog.staticCall(...args));
+    await assert.rejects(contract.connect(stranger).setWriter.staticCall(await stranger.getAddress(), true));
+    const receipt = await (await contract.addLog(...args)).wait();
+    assert.ok(receipt.logs.some((log) => contract.interface.parseLog(log)?.name === 'LogAdded'));
+    assert.equal(await contract.logCounter(), 1n);
+    assert.equal(await contract.latestHash(), hash);
+    assert.equal(await contract.hashExists(hash), true);
+    await assert.rejects(contract.addLog.staticCall(...args));
+    await (await contract.setWriter(await stranger.getAddress(), true)).wait();
+    const nextHash = ethers.id('order:42:update');
+    await (await contract.connect(stranger).addLog('orders', 42, 1, nextHash, hash)).wait();
+    assert.equal(await contract.logCounter(), 2n);
+    assert.equal(await contract.latestHash(), nextHash);
+    await (await contract.setWriter(await stranger.getAddress(), false)).wait();
+    await assert.rejects(contract.connect(stranger).addLog.staticCall('orders', 42, 2, ethers.id('order:42:delete'), nextHash));
+  } finally {
+    provider.destroy();
+  }
+});
