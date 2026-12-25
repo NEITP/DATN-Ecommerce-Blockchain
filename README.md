@@ -56,6 +56,8 @@ docker compose exec backend npm run seed
 
 **Lưu ý:** MySQL chỉ dùng các mật khẩu khởi tạo khi volume dữ liệu còn trống. Với volume đã tồn tại, đổi mật khẩu trong MySQL theo quy trình quản trị rồi cập nhật `.env` tương ứng; sao lưu dữ liệu trước khi thao tác. Không xóa volume nếu cần giữ dữ liệu. Cổng MySQL và Ganache chỉ được bind tới localhost trên máy host.
 
+**Ganache:** Mạng trong Compose chỉ dành cho phát triển; mnemonic mặc định là công khai. Không dùng cho production hoặc tài sản thật.
+
 Sau khi khởi động thành công:
 - **Storefront & Admin UI:** `http://localhost:5000` (Admin tại `http://localhost:5000/admin`)
 - **Backend API & Healthcheck:** `http://localhost:8063/api/health`
