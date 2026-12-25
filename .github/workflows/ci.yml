@@ -47,5 +47,5 @@ jobs:
             docker stop ci-ganache
             trap 'docker compose logs --no-color; docker compose down -v' EXIT
             docker compose up -d --build --wait --wait-timeout 120 backend
-            curl --fail --silent --show-error http://127.0.0.1:8063/api/health
+            curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-connrefused --retry-max-time 35 --max-time 2 http://127.0.0.1:8063/api/health
             docker compose exec -T backend npx sequelize-cli db:migrate --env production
