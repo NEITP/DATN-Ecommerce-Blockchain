@@ -6,13 +6,9 @@ const DEV_FALLBACK_SECRET = 'datn-dev-only-jwt-secret-change-in-production-32cha
 
 function getJwtSecret() {
   const secret = process.env.JWT_SECRET;
-  if (secret && secret.trim().length > 0) {
-    return secret;
-  }
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('JWT_SECRET environment variable is required in production');
-  }
-  return DEV_FALLBACK_SECRET;
+  if (process.env.NODE_ENV !== 'production') return secret && secret.trim() ? secret : DEV_FALLBACK_SECRET;
+  if (!secret || secret.trim().length < 32 || secret.trim() === DEV_FALLBACK_SECRET || /^(replace|change|your[_-]|example)/i.test(secret.trim())) throw new Error('JWT_SECRET must be a non-placeholder secret of at least 32 characters in production');
+  return secret;
 }
 
 function getJwtIssuer() {
