@@ -172,3 +172,14 @@ class CommonUtils {
 }
 
 export default CommonUtils;
+
+
+// Cart totals are estimates; the backend revalidates prices and quantities.
+export function getEstimatedUnitPrice(detail) {
+    return Math.round(Number(detail?.discountPrice || detail?.originalPrice || 0) || 0);
+}
+
+export function calculateCartSubtotal(items = []) {
+    if (!Array.isArray(items)) return 0;
+    return items.reduce((total, item) => total + getEstimatedUnitPrice(item?.productDetail) * (Number(item?.quantity) || 0), 0);
+}
