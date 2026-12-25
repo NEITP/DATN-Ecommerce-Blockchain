@@ -61,7 +61,7 @@ docker compose exec backend npm run seed
 Sau khi khởi động thành công:
 - **Storefront & Admin UI:** `http://localhost:5000` (Admin tại `http://localhost:5000/admin`)
 - **Backend API & Healthcheck:** `http://localhost:8063/api/health`
-- **Local Blockchain (Ganache RPC):** `http://127.0.0.1:7545`
+- **Local Blockchain (Ganache RPC):** `http://127.0.0.1:8545`
 - **Tài khoản Admin:** đặt `SEED_ADMIN_EMAIL` và `SEED_ADMIN_PASSWORD` (ít nhất 12 ký tự) trước khi seed; không có mật khẩu mặc định. `SEED_CHAT_ADMIN_EMAIL` tùy chọn, dùng cùng mật khẩu.
 
 ---
@@ -76,7 +76,7 @@ cd blockchain
 npm install
 npm run compile
 npm test
-# Nếu đã bật Ganache tại http://127.0.0.1:7545:
+# Nếu đã bật Ganache tại http://127.0.0.1:8545:
 npm run deploy
 ```
 

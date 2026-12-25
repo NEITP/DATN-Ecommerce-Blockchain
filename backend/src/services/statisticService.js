@@ -56,7 +56,7 @@ function resolveDateRange({ oneDate, twoDate, type }) {
 }
 
 function computeOrderRevenueFallback(orderPlain) {
-  if (Number(orderPlain.totalPrice) > 0) {
+  if (orderPlain.totalPrice != null) {
     return Number(orderPlain.totalPrice);
   }
   const details = orderPlain.orderDetail || [];
@@ -64,9 +64,9 @@ function computeOrderRevenueFallback(orderPlain) {
     (sum, item) => sum + Number(item.realPrice || 0) * Number(item.quantity || 0),
     0
   );
-  const shippingFee = Number(orderPlain.typeShipData?.price || orderPlain.shippingFee || 0);
+  const shippingFee = Number(orderPlain.shippingFee ?? orderPlain.typeShipData?.price ?? 0);
   const typeVoucher = orderPlain.voucherData?.typeVoucherOfVoucherData || null;
-  const { discount } = calculateVoucherDiscount(subtotal, typeVoucher);
+  const discount = Number(orderPlain.discountAmount ?? calculateVoucherDiscount(subtotal, typeVoucher).discount);
   return Math.max(0, subtotal - discount + shippingFee);
 }
 

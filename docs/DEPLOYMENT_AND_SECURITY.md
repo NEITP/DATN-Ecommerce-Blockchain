@@ -46,7 +46,7 @@ Tài liệu này mô tả quy trình triển khai hệ thống bằng **Docker C
    docker compose up --build -d
    ```
    - `datn-mysql`: MySQL 8.0 (`3306`) với healthcheck tự động
-   - `datn-ganache`: Mạng Ethereum cục bộ (`7545`, `chainId = 1337`)
+   - `datn-ganache`: Mạng Ethereum cục bộ (`8545`, `chainId = 1337`)
    - `datn-contract-deployer`: Tự động biên dịch & deploy `BlockchainLog.sol`, ghi địa chỉ vào `blockchain/artifacts/deployment.json`
    - `datn-backend`: API Server (`8063`) tự đọc `deployment.json` được mount read-only
    - `datn-frontend`: Nginx phục vụ bản build Vite (`5000`) và reverse proxy `/api`, `/uploads`, `/socket.io` tới Backend
@@ -72,7 +72,7 @@ cd blockchain
 npm install
 npm run compile
 npm test
-# Khởi chạy Ganache cục bộ ở cổng 7545, sau đó:
+# Khởi chạy Ganache cục bộ ở cổng 8545, sau đó:
 npm run deploy
 ```
 

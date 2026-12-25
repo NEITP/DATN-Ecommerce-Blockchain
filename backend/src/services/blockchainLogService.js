@@ -247,11 +247,10 @@ async function verifyBlockchainLogById(id) {
     onChainError = ctx.lastError || 'Blockchain unavailable';
   }
 
-  const verified = Boolean(
-    dbHashMatch &&
-      chainLinkValid &&
-      (log.syncStatus === 'SYNCED' ? onChainVerified === true : onChainVerified !== false)
-  );
+  const verified = dbHashMatch && chainLinkValid && onChainVerified === true;
+  const mismatch = !dbHashMatch || !chainLinkValid ||
+    (log.syncStatus === 'SYNCED' && onChainVerified === false);
+  const verdict = verified ? 'VERIFIED' : mismatch ? 'MISMATCH' : 'UNCONFIRMED';
 
   return {
     errCode: 0,
@@ -276,6 +275,7 @@ async function verifyBlockchainLogById(id) {
       onChainVerified,
       onChainError,
       verified,
+      verdict,
     },
   };
 }

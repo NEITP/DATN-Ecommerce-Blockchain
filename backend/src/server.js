@@ -203,6 +203,21 @@ async function startServer() {
     console.error('[DB] Failed to connect to database on startup:', err.message);
   }
 
+  const { expirePendingPayments } = require('./services/orderService');
+  let checking = false;
+  const expiryTimer = setInterval(async () => {
+    if (checking) return;
+    checking = true;
+    try {
+      await expirePendingPayments();
+    } catch (err) {
+      console.error('[Payment expiry]', err.message);
+    } finally {
+      checking = false;
+    }
+  }, 60000);
+  expiryTimer.unref();
+
   if (process.env.BLOCKCHAIN_ENABLED !== 'false') {
     try {
       const bcState = await initBlockchain();
@@ -234,6 +249,7 @@ async function startServer() {
     shuttingDown = true;
     console.log(`[Server] Received ${signal}. Shutting down gracefully...`);
 
+    clearInterval(expiryTimer);
     stopSyncScheduler();
 
     try {

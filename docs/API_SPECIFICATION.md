@@ -111,6 +111,10 @@ Tài liệu này liệt kê đầy đủ các endpoint REST API (định nghĩa 
 | `PUT` | `/api/update-status-order` | `User` | Khách hàng chỉ được hủy (`S7`) đơn của mình đang ở `S3`; Admin/Shipper chuyển trạng thái `S3→S4→S5→S6/S7`; hủy đơn tự hoàn tồn kho từ DB |
 | `PUT/GET` | `/api/confirm-order`, `/api/get-all-order-by-shipper`, `/api/update-image-order` | `Shipper` | Nhận giao đơn, xem đơn của shipper và cập nhật ảnh xác nhận giao hàng |
 
+### Giữ hàng khi thanh toán online
+
+Đơn PayPal và VNPay ở trạng thái S3 và PENDING giữ hàng tối đa 30 phút trước khi đủ điều kiện hủy. Mỗi phút, tiến trình nền kiểm tra tối đa 100 đơn, khóa từng đơn và kiểm tra lại trạng thái trước khi hoàn kho cùng voucher. Đơn COD và đơn đã thanh toán nằm ngoài quy trình này. Nếu cổng báo thành công sau khi đã hủy, hệ thống giữ nguyên trạng thái hủy và cần đối soát thủ công với cổng. Không tự động hoàn tiền. Khách theo dõi trạng thái giao hàng, nhân viên hoặc shipper xác nhận giao thành công.
+
 ### Xác nhận giỏ hàng trước khi tạo đơn
 
 Storefront gửi cùng cấu trúc dữ liệu cho `/api/create-new-order`, `/api/payment-order` và `/api/payment-order-vnpay`. VNPay có thể kèm thông tin ngân hàng và ngôn ngữ.

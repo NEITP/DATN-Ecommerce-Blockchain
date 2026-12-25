@@ -159,5 +159,12 @@ test('cart, voucher, COD checkout, saved prices and cancellation against MySQL',
   assert.equal((await cancelled).status(), 200);
   assert.equal((await size.reload()).stock, 8);
   assert.equal((await wallet.reload()).status, 0);
+  await page.getByText('Đã hủy', { exact: false }).first().waitFor();
+  const shipping = await db.OrderProduct.create({ addressUserId: address.id, typeShipId: data.typeShipId,
+    statusId: 'S5', paymentMethod: 'COD', totalPrice: 100000 });
+  await page.reload();
+  await page.locator('.box-list-order .content-right').filter({ hasText: 'Đang giao hàng' }).waitFor();
+  assert.equal(await page.getByText('Đã nhận hàng', { exact: true }).count(), 0);
+  assert.equal(shipping.statusId, 'S5');
   assert.deepEqual(errors, []);
 });

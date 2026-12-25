@@ -157,6 +157,34 @@ async function restoreOrderInventoryAndVoucher(order, transaction) {
   }
 }
 
+// Reserve for 30 minutes. A VNPay link lasts 15 minutes, leaving time for its IPN.
+async function expirePendingPayments(now = new Date()) {
+  const where = {
+    statusId: ORDER_STATUS.PENDING_CONFIRM,
+    paymentStatus: PAYMENT_STATUS.PENDING,
+    paymentMethod: { [Op.in]: [PAYMENT_METHODS.PAYPAL, PAYMENT_METHODS.VNPAY] },
+    createdAt: { [Op.lte]: new Date(now.getTime() - 30 * 60000) },
+  };
+  const candidates = await db.OrderProduct.findAll({
+    attributes: ['id'], where, order: [['id', 'ASC']], limit: 100, raw: true,
+  });
+  let expired = 0;
+  for (const { id } of candidates) {
+    // Recheck under the same lock used by callbacks and manual cancellation.
+    const released = await db.sequelize.transaction(async transaction => {
+      const order = await db.OrderProduct.findOne({
+        where: { ...where, id }, transaction, lock: transaction.LOCK.UPDATE,
+      });
+      if (!order) return false;
+      await order.update({ statusId: ORDER_STATUS.CANCELLED, paymentStatus: PAYMENT_STATUS.FAILED }, { transaction });
+      await restoreOrderInventoryAndVoucher(order, transaction);
+      return true;
+    });
+    if (released) expired++;
+  }
+  return expired;
+}
+
 /**
  * Server-authoritative transactional order creation:
  * - Verifies address belongs to authenticated user
@@ -559,6 +587,12 @@ async function updateStatusOrder(data, actorUser) {
       throw new AppError('Cannot cancel an already delivered order', { statusCode: 409, errCode: 4 });
     }
 
+    if (order.paymentStatus === PAYMENT_STATUS.PENDING) {
+      if (nextStatus !== ORDER_STATUS.CANCELLED) {
+        throw new AppError('Đơn hàng đang chờ thanh toán', { statusCode: 409, errCode: 3 });
+      }
+      order.paymentStatus = PAYMENT_STATUS.FAILED;
+    }
     order.statusId = nextStatus;
     if (nextStatus === ORDER_STATUS.DELIVERED && order.paymentMethod === PAYMENT_METHODS.COD) {
       order.paymentStatus = PAYMENT_STATUS.PAID;
@@ -670,31 +704,17 @@ async function confirmOrder(data, actorUser) {
     };
   }
 
-  const order = await db.OrderProduct.findOne({ where: { id: orderId }, raw: false });
-  if (!order) {
-    return {
-      httpStatus: 404,
-      errCode: 2,
-      errMessage: 'Order not found!',
-    };
-  }
-
-  if (order.statusId === ORDER_STATUS.CANCELLED) {
-    return {
-      httpStatus: 409,
-      errCode: 3,
-      errMessage: 'Cannot confirm a cancelled order!',
-    };
-  }
-
-  order.shipperId = shipperId;
-  order.statusId = statusId;
-  await order.save();
-
-  return {
-    errCode: 0,
-    errMessage: 'OK',
-  };
+  return db.sequelize.transaction(async transaction => {
+    const order = await db.OrderProduct.findByPk(orderId, { transaction, lock: transaction.LOCK.UPDATE });
+    if (!order) throw new AppError('Order not found!', { statusCode: 404, errCode: 2 });
+    if (order.statusId !== ORDER_STATUS.CONFIRMED || statusId !== ORDER_STATUS.SHIPPING ||
+        order.paymentStatus === PAYMENT_STATUS.PENDING ||
+        (order.shipperId && Number(order.shipperId) !== Number(shipperId))) {
+      throw new AppError('Đơn hàng chưa sẵn sàng để nhận giao', { statusCode: 409, errCode: 3 });
+    }
+    await order.update({ shipperId, statusId }, { transaction });
+    return { errCode: 0, errMessage: 'OK' };
+  });
 }
 
 async function updateImageOrder(data, actorUser) {
@@ -850,45 +870,26 @@ async function paymentOrderSuccess(data, actorUser) {
     };
   }
 
-  let capture;
-  try {
-    capture = await capturePayPalOrder(paypalOrderId);
-  } catch (err) {
-    return {
-      httpStatus: 502,
-      errCode: -1,
-      errMessage: `PayPal capture failed: ${err.message}`,
-    };
-  }
-
-  if (capture.status !== 'COMPLETED') {
-    return {
-      httpStatus: 402,
-      errCode: -1,
-      errMessage: `PayPal payment not completed (status=${capture.status})`,
-    };
-  }
-
-  await db.sequelize.transaction(async (transaction) => {
-    const locked = await db.OrderProduct.findByPk(order.id, {
-      transaction,
-      lock: transaction.LOCK.UPDATE,
-      raw: false,
-    });
-    if (locked && locked.paymentStatus !== PAYMENT_STATUS.PAID) {
-      locked.paymentStatus = PAYMENT_STATUS.PAID;
-      locked.statusId = ORDER_STATUS.PENDING_CONFIRM;
-      await locked.save({ transaction });
+  // Serialize capture with cancellation/expiry; bound the gateway calls in paypal.js.
+  return db.sequelize.transaction(async transaction => {
+    const locked = await db.OrderProduct.findByPk(order.id, { transaction, lock: transaction.LOCK.UPDATE });
+    if (!locked || locked.statusId === ORDER_STATUS.CANCELLED || locked.paymentStatus === PAYMENT_STATUS.FAILED) {
+      throw new AppError('Đơn hàng đã hủy', { statusCode: 409 });
     }
+    if (locked.paymentStatus !== PAYMENT_STATUS.PAID) {
+      let capture;
+      try {
+        capture = await capturePayPalOrder(paypalOrderId);
+      } catch (err) {
+        return { httpStatus: 502, errCode: -1, errMessage: 'PayPal capture failed: ' + err.message };
+      }
+      if (capture.status !== 'COMPLETED') {
+        return { httpStatus: 402, errCode: -1, errMessage: 'PayPal payment not completed' };
+      }
+      await locked.update({ paymentStatus: PAYMENT_STATUS.PAID }, { transaction });
+    }
+    return { errCode: 0, errMessage: 'OK', orderId: order.id, paypalOrderId, paymentStatus: PAYMENT_STATUS.PAID };
   });
-
-  return {
-    errCode: 0,
-    errMessage: 'OK',
-    orderId: order.id,
-    paypalOrderId,
-    paymentStatus: PAYMENT_STATUS.PAID,
-  };
 }
 
 // ======================= VNPAY PAYMENT GATEWAY ======================= //
@@ -1055,8 +1056,12 @@ async function settleVnpayCallback(vnpParams, { actorUser = null } = {}) {
       };
     }
 
+    if (order.statusId === ORDER_STATUS.CANCELLED || order.paymentStatus !== PAYMENT_STATUS.PENDING) {
+      console.warn('[VNPay] Late payment requires reconciliation for order', order.id);
+      return { httpStatus: 409, errCode: 3, errMessage: 'Đơn đã hủy, cần đối soát thanh toán',
+        rspCode: '02', rspMessage: 'Order already closed' };
+    }
     order.paymentStatus = PAYMENT_STATUS.PAID;
-    order.statusId = ORDER_STATUS.PENDING_CONFIRM;
     await order.save({ transaction });
 
     return {
@@ -1153,6 +1158,7 @@ async function paymentOrderVnpaySuccess(data, actorUser) {
 }
 
 module.exports = {
+  expirePendingPayments,
   createNewOrder,
   getAllOrders,
   getDetailOrderById,

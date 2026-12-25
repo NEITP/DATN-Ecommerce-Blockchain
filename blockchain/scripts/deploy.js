@@ -14,7 +14,7 @@ async function deploy() {
   }
 
   const artifact = JSON.parse(fs.readFileSync(artifactPath, 'utf8'));
-  const rpcUrl = process.env.BLOCKCHAIN_RPC_URL || 'http://127.0.0.1:7545';
+  const rpcUrl = process.env.BLOCKCHAIN_RPC_URL || 'http://127.0.0.1:8545';
   const privateKey = process.env.BLOCKCHAIN_PRIVATE_KEY;
 
   const provider = new ethers.JsonRpcProvider(rpcUrl);

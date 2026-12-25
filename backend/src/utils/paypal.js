@@ -8,7 +8,7 @@ function getPayPalConfig() {
     clientId: process.env.PAYPAL_CLIENT_ID || '',
     clientSecret: process.env.PAYPAL_CLIENT_SECRET || '',
     returnUrl: process.env.PAYPAL_RETURN_URL || `${process.env.URL_REACT || 'http://localhost:5000'}/payment/success`,
-    cancelUrl: process.env.PAYPAL_CANCEL_URL || `${process.env.URL_REACT || 'http://localhost:5000'}/payment/cancel`,
+    cancelUrl: process.env.PAYPAL_CANCEL_URL || `${process.env.URL_REACT || 'http://localhost:5000'}/shopcart`,
   };
 }
 
@@ -31,6 +31,7 @@ async function getPayPalAccessToken() {
   const auth = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
   const response = await fetch(`${apiBase}/v1/oauth2/token`, {
     method: 'POST',
+    signal: AbortSignal.timeout(10000),
     headers: {
       Authorization: `Basic ${auth}`,
       'Content-Type': 'application/x-www-form-urlencoded',
@@ -57,6 +58,7 @@ async function createPayPalOrder({ totalVnd, orderId, description = 'Order payme
 
   const response = await fetch(`${cfg.apiBase}/v2/checkout/orders`, {
     method: 'POST',
+    signal: AbortSignal.timeout(10000),
     headers: {
       Authorization: `Bearer ${accessToken}`,
       'Content-Type': 'application/json',
@@ -112,6 +114,7 @@ async function capturePayPalOrder(paypalOrderId) {
 
   const response = await fetch(`${cfg.apiBase}/v2/checkout/orders/${encodeURIComponent(paypalOrderId)}/capture`, {
     method: 'POST',
+    signal: AbortSignal.timeout(10000),
     headers: {
       Authorization: `Bearer ${accessToken}`,
       'Content-Type': 'application/json',

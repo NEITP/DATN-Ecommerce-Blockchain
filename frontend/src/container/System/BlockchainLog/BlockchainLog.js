@@ -81,7 +81,10 @@ const ManageBlockchainLog = () => {
         try {
             const res = await syncBlockchainLogsService();
             if (res && res.errCode === 0) {
-                toast.success(res.errMessage || 'Đã đồng bộ bản ghi lên Blockchain!');
+                const { skipped, failed, synced, alreadyOnChain } = res.data;
+                if (skipped) toast.info('Chưa đồng bộ. ' + res.errMessage);
+                else if (failed) toast.warning('Đồng bộ lỗi ' + failed + ' bản ghi');
+                else toast.success('Đã đồng bộ ' + synced + ' bản ghi. Đã có trên chuỗi ' + alreadyOnChain);
                 await fetchAllLogs(keyword, numberPage);
             } else {
                 toast.error(res?.errMessage || 'Đồng bộ Blockchain thất bại');
@@ -262,27 +265,25 @@ const ManageBlockchainLog = () => {
                 <ModalBody>
                     {verifyResult && (
                         <div>
-                            <div
-                                className={`alert ${
-                                    verifyResult.isValid || verifyResult.verified || verifyResult.dbHashMatches
-                                        ? 'alert-success'
-                                        : 'alert-danger'
-                                }`}
-                            >
-                                <strong>
-                                    {verifyResult.isValid || verifyResult.verified
-                                        ? 'HỢP LỆ — Dữ liệu toàn vẹn, khớp mã băm trên chuỗi!'
-                                        : 'CẢNH BÁO — Phát hiện sai lệch hoặc chưa đồng bộ on-chain!'}
-                                </strong>
-                                {verifyResult.reason && (
-                                    <div className="small mt-1">{verifyResult.reason}</div>
-                                )}
+                            <div className={'alert ' + (verifyResult.verified ? 'alert-success' :
+                                verifyResult.verdict === 'MISMATCH' ? 'alert-danger' : 'alert-warning')}>
+                                <strong>{verifyResult.verified ? 'Đã xác minh cả ba lớp, bao gồm hợp đồng trên chuỗi.'
+                                    : verifyResult.verdict === 'MISMATCH' ? 'Phát hiện dữ liệu không khớp.'
+                                        : 'Chưa đủ bằng chứng để xác nhận trên chuỗi.'}</strong>
                             </div>
                             <table className="table table-sm table-bordered mb-0">
                                 <tbody>
                                     <tr>
                                         <th style={{ width: '32%' }}>Trạng thái đồng bộ</th>
                                         <td>{renderStatusBadge(verifyResult.syncStatus)}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Nội dung bản ghi</th>
+                                        <td>{verifyResult.dbHashMatch ? 'Khớp' : 'Sai lệch'}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Liên kết với bản ghi trước</th>
+                                        <td>{verifyResult.chainLinkValid ? 'Khớp' : 'Sai lệch'}</td>
                                     </tr>
                                     <tr>
                                         <th>Hash lưu trong CSDL</th>
@@ -303,7 +304,7 @@ const ManageBlockchainLog = () => {
                                         <td>
                                             {verifyResult.onChainVerified === true ? (
                                                 <span className="badge bg-success">Đã xác thực On-Chain</span>
-                                            ) : verifyResult.onChainVerified === false ? (
+                                            ) : verifyResult.onChainVerified === false && verifyResult.syncStatus === 'SYNCED' ? (
                                                 <span className="badge bg-danger">Không khớp On-Chain</span>
                                             ) : (
                                                 <span className="badge bg-secondary">Chưa đồng bộ / Không kết nối RPC</span>

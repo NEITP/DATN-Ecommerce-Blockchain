@@ -20,7 +20,7 @@ const state = {
   initialized: false,
   connected: false,
   enabled: process.env.BLOCKCHAIN_ENABLED !== 'false',
-  rpcUrl: process.env.BLOCKCHAIN_RPC_URL || 'http://127.0.0.1:7545',
+  rpcUrl: process.env.BLOCKCHAIN_RPC_URL || 'http://127.0.0.1:8545',
   contractAddress: null,
   signerAddress: null,
   chainId: null,
@@ -77,7 +77,7 @@ function resolveContractAddress() {
  */
 async function initBlockchain() {
   state.enabled = process.env.BLOCKCHAIN_ENABLED !== 'false';
-  state.rpcUrl = process.env.BLOCKCHAIN_RPC_URL || 'http://127.0.0.1:7545';
+  state.rpcUrl = process.env.BLOCKCHAIN_RPC_URL || 'http://127.0.0.1:8545';
   state.lastError = null;
   state.connected = false;
 

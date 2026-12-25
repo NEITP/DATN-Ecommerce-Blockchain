@@ -44,19 +44,6 @@ function OrderUser(props) {
         }
     };
 
-    const handleReceivedOrder = async (orderId) => {
-        const res = await updateStatusOrderService({
-            id: orderId,
-            statusId: 'S6',
-        });
-        if (res && res.errCode === 0) {
-            toast.success('Đã xác nhận nhận hàng');
-            loadDataOrder();
-        } else {
-            toast.error(res?.errMessage || 'Cập nhật thất bại');
-        }
-    };
-
     return (
         <div className="container container-list-order rounded mt-4 mb-5">
             <div className="row">
@@ -133,14 +120,6 @@ function OrderUser(props) {
                                                     onClick={() => handleCancelOrder(orderItem)}
                                                 >
                                                     Hủy đơn
-                                                </div>
-                                            )}
-                                            {orderItem.statusId === 'S5' && (
-                                                <div
-                                                    className="btn-buy"
-                                                    onClick={() => handleReceivedOrder(orderItem.id)}
-                                                >
-                                                    Đã nhận hàng
                                                 </div>
                                             )}
                                         </div>
