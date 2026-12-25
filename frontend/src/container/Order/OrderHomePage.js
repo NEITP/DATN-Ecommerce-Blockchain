@@ -14,7 +14,7 @@ import { ChooseTypeShipStart, getItemCartStart } from '../../action/ShopCartActi
 import { toast } from 'react-toastify';
 import ShopCartItem from '../../component/ShopCart/ShopCartItem';
 import VoucherModal from '../ShopCart/VoucherModal';
-import CommonUtils, { calculateDiscountedPrice } from '../../utils/CommonUtils';
+import CommonUtils, { calculateDiscountedPrice, calculateCartSubtotal, getEstimatedUnitPrice } from '../../utils/CommonUtils';
 
 const storeVoucherLogo = '/resources/img/storeVoucher.png';
 
@@ -25,7 +25,6 @@ function OrderHomePage() {
 
     const [dataAddressUser, setDataAddressUser] = useState([]);
     const [addressUserId, setAddressUserId] = useState('');
-    const [priceShip, setPriceShip] = useState(0);
     const [stt, setStt] = useState(0);
     const [isChangeAddress, setIsChangeAddress] = useState(false);
     const [isOpenModalAddressUser, setIsOpenModalAddressUser] = useState(false);
@@ -39,6 +38,7 @@ function OrderHomePage() {
     const dataCart = useSelector((state) => state.shopcart.listCartItem || []);
     const dataVoucher = useSelector((state) => state.shopcart.dataVoucher || {});
     const dataTypeShip = useSelector((state) => state.shopcart.dataTypeShip || {});
+    const priceShip = Math.max(0, Math.round(Number(dataTypeShip?.price) || 0));
 
     const loadDataAddress = async (uid) => {
         const res = await getAllAddressUserByUserIdService(uid);
@@ -65,9 +65,6 @@ function OrderHomePage() {
         };
         fetchTypeShip();
 
-        if (dataTypeShip && dataTypeShip.price) {
-            setPriceShip(Number(dataTypeShip.price) || 0);
-        }
     }, [userId, dispatch]);
 
     const sendDataFromModalAddress = async (data) => {
@@ -94,14 +91,9 @@ function OrderHomePage() {
 
     const handleChooseTypeShip = (item) => {
         dispatch(ChooseTypeShipStart(item));
-        setPriceShip(Number(item.price) || 0);
     };
 
-    const subtotal = dataCart.reduce((sum, item) => {
-        const unitPrice = Number(item?.productDetail?.discountPrice) || 0;
-        const qty = Number(item?.quantity) || 0;
-        return sum + unitPrice * qty;
-    }, 0);
+    const subtotal = calculateCartSubtotal(dataCart);
 
     const discountedSubtotal =
         dataVoucher && dataVoucher.voucherData
@@ -316,7 +308,7 @@ function OrderHomePage() {
                                                         userId={userId}
                                                         productdetailsizeId={item.productdetailsizeData?.id}
                                                         name={name}
-                                                        price={item.productDetail?.discountPrice || 0}
+                                                        price={getEstimatedUnitPrice(item.productDetail)}
                                                         quantity={item.quantity}
                                                         image={item.productDetailImage?.[0]?.image}
                                                     />
@@ -478,7 +470,7 @@ function OrderHomePage() {
 
                 <VoucherModal
                     closeModalFromVoucherItem={() => setIsOpenModal(false)}
-                    price={subtotal + (Number(priceShip) || 0)}
+                    price={subtotal}
                     isOpenModal={isOpenModal}
                     closeModal={() => setIsOpenModal(false)}
                     id={userId}
