@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: '20' }
+        with: { node-version: '24' }
       - name: Start MySQL
         run: docker run -d --rm --name ci-mysql -e MYSQL_ROOT_PASSWORD=ci_test_password -e MYSQL_ROOT_HOST=% -e MYSQL_DATABASE=ecom_test -p 3306:3306 mysql:8.0
       - name: Wait for MySQL
