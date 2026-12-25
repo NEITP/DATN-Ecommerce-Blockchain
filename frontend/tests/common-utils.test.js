@@ -45,3 +45,12 @@ test('resolveImageUrl handles fallback and common paths', () => {
   assert.equal(resolveImageUrl('uploads/a.png'), '/uploads/a.png');
   assert.equal(resolveImageUrl('/uploads/a.png'), '/uploads/a.png');
 });
+
+
+import { calculateDiscountedPrice } from '../src/utils/CommonUtils.js';
+test('missing voucher preserves subtotal', () => assert.equal(calculateDiscountedPrice('100', null), 100));
+const voucher = (typeVoucher, value, maxValue) => ({ typeVoucherOfVoucherData: { typeVoucher, value, maxValue } });
+test('percent voucher applies percentage', () => assert.equal(calculateDiscountedPrice(100, voucher('percent', 20)), 80));
+test('percent voucher respects cap', () => assert.equal(calculateDiscountedPrice(100, voucher('percent', 50, 20)), 80));
+test('fixed voucher cannot make total negative', () => assert.equal(calculateDiscountedPrice(20, voucher('fixed', 30)), 0));
+test('nested voucher data is supported', () => assert.equal(calculateDiscountedPrice(100, { voucherData: voucher('fixed', 30) }), 70));
