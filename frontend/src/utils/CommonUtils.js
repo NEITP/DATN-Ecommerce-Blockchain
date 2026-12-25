@@ -63,24 +63,16 @@ export function resolveAvatarUrl(url) {
 }
 
 export function calculateDiscountedPrice(subtotal, voucherObj) {
-    const safeSubtotal = Math.max(0, Number(subtotal) || 0);
-    if (!voucherObj) return safeSubtotal;
-    const typeInfo =
-        voucherObj.typeVoucherOfVoucherData ||
-        voucherObj.voucherData?.typeVoucherOfVoucherData;
-    if (!typeInfo) return safeSubtotal;
-
-    const value = Number(typeInfo.value) || 0;
-    const maxValue = Number(typeInfo.maxValue) || 0;
-
-    let discountAmount = 0;
-    if (typeInfo.typeVoucher === 'percent') {
-        const pct = (safeSubtotal * value) / 100;
-        discountAmount = maxValue > 0 ? Math.min(pct, maxValue) : pct;
-    } else {
-        discountAmount = maxValue > 0 ? Math.min(value || maxValue, maxValue) : value;
-    }
-    return Math.max(0, safeSubtotal - discountAmount);
+    const safeSubtotal = Math.max(0, Math.round(Number(subtotal) || 0));
+    const typeInfo = voucherObj?.typeVoucherOfVoucherData || voucherObj?.voucherData?.typeVoucherOfVoucherData;
+    if (!typeInfo || safeSubtotal < (Number(typeInfo.minValue) || 0)) return safeSubtotal;
+    const value = Math.max(0, Number(typeInfo.value) || 0);
+    const maxValue = Math.max(0, Number(typeInfo.maxValue) || 0);
+    const kind = String(typeInfo.typeVoucher || '').toLowerCase();
+    const rawDiscount = kind === 'percent' ? Math.round((safeSubtotal * Math.min(value, 100)) / 100) : (value > 0 ? value : maxValue);
+    const cappedDiscount = maxValue > 0 ? Math.min(rawDiscount, maxValue) : rawDiscount;
+    const discount = Math.min(Math.max(0, Math.round(cappedDiscount)), safeSubtotal);
+    return safeSubtotal - discount;
 }
 
 function escapeCsvCell(value) {
