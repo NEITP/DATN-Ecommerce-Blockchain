@@ -34,3 +34,6 @@ jobs:
           DB_PASSWORD: ci-db-password
           JWT_SECRET: ci-secret-value-for-compose-validation-only
         run: docker compose config -q
+      - name: Build backend image
+        run: docker build -f backend/Dockerfile -t backend-ci .
+        
