@@ -1,0 +1,12 @@
+title = "DATN Ecommerce Blockchain Gitleaks Policy"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Synthetic test & local CI fixture credentials only"
+paths = [
+  '''^backend/tests/''',
+  '''^frontend/e2e/''',
+  '''^\.github/workflows/''',
+]

@@ -1,0 +1,13 @@
+# Default owner for all files
+* @NEITP
+
+# Security-sensitive paths require explicit review
+/.github/workflows/ @NEITP
+/infra/ @NEITP
+/backend/Dockerfile @NEITP
+/frontend/Dockerfile @NEITP
+/docker-compose.yml @NEITP
+/SECURITY.md @NEITP
+/blockchain/contracts/ @NEITP
+/backend/src/middlewares/ @NEITP
+/backend/src/utils/jwt.js @NEITP

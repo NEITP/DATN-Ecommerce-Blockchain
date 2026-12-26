@@ -48,8 +48,36 @@ function buildCorsOriginValidator() {
 }
 
 const app = express();
+const metricsState = { requests: 0, errors: 0 };
 
 app.set('trust proxy', 1);
+
+app.use((req, res, next) => {
+  res.on('finish', () => {
+    metricsState.requests += 1;
+    if (res.statusCode >= 500) {
+      metricsState.errors += 1;
+    }
+  });
+  next();
+});
+
+app.get('/metrics', (_req, res) => {
+  const uptime = process.uptime();
+  const payload = [
+    '# HELP datn_process_uptime_seconds Seconds since backend process started.',
+    '# TYPE datn_process_uptime_seconds gauge',
+    `datn_process_uptime_seconds ${uptime.toFixed(3)}`,
+    '# HELP datn_http_requests_total Total HTTP requests handled.',
+    '# TYPE datn_http_requests_total counter',
+    `datn_http_requests_total ${metricsState.requests}`,
+    '# HELP datn_http_errors_total Total HTTP 5xx responses.',
+    '# TYPE datn_http_errors_total counter',
+    `datn_http_errors_total ${metricsState.errors}`,
+    '',
+  ].join('\n');
+  res.type('text/plain; version=0.0.4; charset=utf-8').send(payload);
+});
 
 // Security HTTP headers (allow cross-origin image rendering for /uploads)
 app.use(

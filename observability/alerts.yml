@@ -1,0 +1,23 @@
+groups:
+  - name: datn-ecommerce-golden-signals
+    rules:
+      - alert: DatnBackendHighErrorRate
+        expr: |
+          (rate(datn_http_errors_total[5m]) / clamp_min(rate(datn_http_requests_total[5m]), 0.001)) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+          service: datn-ecommerce
+        annotations:
+          summary: "DATN Backend HTTP 5xx error rate > 5%"
+          runbook: "docs/operations/incident-runbook.md"
+
+      - alert: DatnBackendDown
+        expr: up{job="datn-ecommerce-backend"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          service: datn-ecommerce
+        annotations:
+          summary: "DATN Backend scrape target unreachable"
+          runbook: "docs/operations/incident-runbook.md"
