@@ -19,7 +19,7 @@ jobs:
       BLOCKCHAIN_ENABLED: 'false'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: '24' }
       - name: Start MySQL
         run: docker run -d --rm --name ci-mysql -e MYSQL_ROOT_PASSWORD=ci_test_password -e MYSQL_ROOT_HOST=% -e MYSQL_DATABASE=ecom_test -p 3306:3306 mysql:8.0
